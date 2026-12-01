@@ -5,6 +5,8 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-01
+
 ### Added
 - **File To** in the menu, for anything Landfall left in place ("Staying put", kept, waiting for you) or already filed: your most-used folders lately, or **Choose Folder…**. It's a normal recorded, undoable move, and filing similar things into the same folder twice makes Landfall offer a rule.
 - **Never Touch**: a hard list of folders Landfall stays out of (Settings › Folders, `landfall never-touch add <folder>`, or `"neverTouch"` in the config). Nothing inside them is watched, filed, organized, measured by the Space Report or cleaned, and nothing is moved into them; every move is checked against the list.

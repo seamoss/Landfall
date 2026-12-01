@@ -6,6 +6,36 @@
     <description>Landfall updates</description>
     <language>en</language>
     <item>
+      <title>Landfall 0.7.2</title>
+      <pubDate>Tue, 01 Dec 2026 23:25:10 -0000</pubDate>
+      <sparkle:version>202612011524</sparkle:version>
+      <sparkle:shortVersionString>0.7.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.7.2</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><b>File To</b> in the menu, for anything Landfall left in place (&quot;Staying put&quot;, kept, waiting for you) or already filed: your most-used folders lately, or <b>Choose Folder…</b>. It&#x27;s a normal recorded, undoable move, and filing similar things into the same folder twice makes Landfall offer a rule.</li>
+<li><b>Never Touch</b>: a hard list of folders Landfall stays out of (Settings › Folders, <code>landfall never-touch add &lt;folder&gt;</code>, or <code>&quot;neverTouch&quot;</code> in the config). Nothing inside them is watched, filed, organized, measured by the Space Report or cleaned, and nothing is moved into them; every move is checked against the list.</li>
+<li><b>Organize Desktop…</b> in the menu, and <code>landfall organize</code>: everything in the Desktop&#x27;s dated folders, each with a suggestion to file it into Documents for good, send it to the Trash, or leave it. Choose per item or per day, Apply, and Undo All if you change your mind. The last week&#x27;s folders start as Leave.</li>
+</ul>
+<ul>
+<li><b>Space Report window</b>: opens at once and fills in as each folder is measured, then lists everything with idle projects ticked: Move to Trash…, Show in Finder, Measure Again, and how idle counts as idle. The weekly toast&#x27;s Show report opens it too.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Toasts with long button labels (e.g. &quot;Import to 1Password…&quot; with &quot;Move to _Sensitive&quot;) ran past the card&#x27;s edge. A toast now widens to fit its buttons (up to 480pt), and error messages get up to four lines instead of being cut off.</li>
+<li><b>Space Report</b> from the menu seemed to do nothing: measuring takes minutes and nothing showed it had started. It now opens its window straight away, the menu item says it&#x27;s measuring, and a second click doesn&#x27;t start a second scan.</li>
+<li><b>Organize Desktop</b> opens straight away and shows its progress while it reads, applies and undoes, instead of pausing first.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><b>New toast design</b>, matching Kronist: a colored bar down the left edge, ✕ on the title line, details with aligned icons, Keep on the right, and the countdown as a bar along the bottom edge in the card&#x27;s color.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.7.2/Landfall-0.7.2.dmg" type="application/octet-stream" sparkle:edSignature="h6sRtJa8dB3j+bK0s7Pk/wm0rCD300jgsEzjQA2aCV3QsAJcH1kr3oU8WVEZbwjha020e1zH5xQRG0kNAqeTCQ==" length="5119955"/>
+    </item>
+    <item>
       <title>Landfall 0.7.1</title>
       <pubDate>Fri, 06 Nov 2026 04:21:19 -0000</pubDate>
       <sparkle:version>202611052020</sparkle:version>
