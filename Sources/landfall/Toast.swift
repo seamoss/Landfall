@@ -203,6 +203,7 @@ final class Toast: NSObject {
     private func build() {
         state.model = model
         state.enabled = true
+        state.width = ToastCard.width(for: model)
         let card = ToastCard(state: state, live: true,
                              onAction: { [weak self] a in self?.trigger(a) },
                              onDismiss: { [weak self] in self?.close() },
@@ -213,7 +214,7 @@ final class Toast: NSObject {
         let hosting = FirstClickHostingView(rootView: card)
         let top = panel.frame.maxY
         panel.contentView = hosting
-        let size = NSSize(width: Toast.width, height: hosting.fittingSize.height)
+        let size = NSSize(width: state.width, height: hosting.fittingSize.height)
         panel.setFrame(NSRect(x: panel.frame.minX, y: top - size.height, width: size.width, height: size.height), display: true)
         panel.invalidateShadow()
         updateStatus()
@@ -406,6 +407,7 @@ final class Toast: NSObject {
     static func snapshot(_ m: ToastModel, to url: URL, dark: Bool? = nil, progress: Double = 0.6, status text: String? = nil) throws {
         if let dark { NSApplication.shared.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
         let state = ToastState(model: m)
+        state.width = ToastCard.width(for: m)
         state.progress = progress
         state.status = text ?? (m.autoFile ? "files in 12s" : "")
         let view = NSHostingView(rootView: ToastCard(state: state, live: false))

@@ -13,6 +13,7 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 - **Space Report window**: opens at once and fills in as each folder is measured, then lists everything with idle projects ticked: Move to Trash…, Show in Finder, Measure Again, and how idle counts as idle. The weekly toast's Show report opens it too.
 
 ### Fixed
+- Toasts with long button labels (e.g. "Import to 1Password…" with "Move to _Sensitive") ran past the card's edge. A toast now widens to fit its buttons (up to 480pt), and error messages get up to four lines instead of being cut off.
 - **Space Report** from the menu seemed to do nothing: measuring takes minutes and nothing showed it had started. It now opens its window straight away, the menu item says it's measuring, and a second click doesn't start a second scan.
 - **Organize Desktop** opens straight away and shows its progress while it reads, applies and undoes, instead of pausing first.
 

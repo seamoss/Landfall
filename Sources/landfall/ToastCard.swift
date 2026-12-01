@@ -10,6 +10,8 @@ final class ToastState: ObservableObject {
     @Published var status: String = ""
     @Published var statusIsError = false
     @Published var enabled = true
+    /// Kronist's width, or wider when this toast's buttons need it (see `ToastCard.width(for:)`).
+    @Published var width: CGFloat = ToastCard.width
 
     init(model: ToastModel) { self.model = model }
 }
@@ -18,7 +20,19 @@ final class ToastState: ObservableObject {
 /// details with their icons in one column, the primary action filled, the deferral (Keep) on the
 /// right, and the countdown draining along the bottom in the bar's color.
 struct ToastCard: View {
+    /// Kronist's width; toasts grow from here (up to `maxWidth`) when their buttons need the room.
     static let width: CGFloat = 360
+    static let maxWidth: CGFloat = 480
+    /// Padding, the color bar and its gap: everything around the content column.
+    static let chrome: CGFloat = 14 * 2 + 4 + 12
+
+    /// Wide enough for the action row at its natural size (every button whole, one plain button
+    /// beside the primary), between `width` and `maxWidth`. Measured by laying the row out, not guessed.
+    static func width(for m: ToastModel) -> CGFloat {
+        let card = ToastCard(state: ToastState(model: m))
+        let probe = NSHostingView(rootView: card.naturalActionRow.fixedSize().controlSize(.regular))
+        return min(maxWidth, max(width, ceil(probe.fittingSize.width + chrome + 2)))
+    }
 
     @ObservedObject var state: ToastState
     /// False for snapshots: a solid background, since materials don't render offscreen.
@@ -42,7 +56,7 @@ struct ToastCard: View {
             }
         }
         .padding(14)
-        .frame(width: Self.width, alignment: .leading)
+        .frame(width: state.width, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .background(background)
         .overlay(alignment: .bottom) { countdownBar }
@@ -92,7 +106,7 @@ struct ToastCard: View {
             Text(subtitle)
                 .font(.subheadline)
                 .foregroundStyle(state.statusIsError ? Color(nsColor: .systemRed) : .secondary)
-                .lineLimit(2)
+                .lineLimit(state.statusIsError ? 4 : 2)  // errors say what to do; don't cut them off
                 .monospacedDigit()
         }
     }
@@ -168,26 +182,48 @@ struct ToastCard: View {
     // MARK: Actions
 
     /// Primary filled · ⌄ for the rest · one plain button … Keep on the right, like Kronist's Snooze.
-    private var actions: some View {
+    /// The card widens for its buttons (up to maxWidth). Past that, the plain button moves into
+    /// the ⌄ menu, and only then is the primary title cut.
+    /// The row as it looks with room to spare: what the card's width is sized for.
+    var naturalActionRow: some View {
+        let (primary, rest, trailing) = splitActions
+        return actionRow(primary, middle: rest.first, more: Array(rest.dropFirst()), trailing: trailing, fixed: true)
+    }
+
+    private var splitActions: (FileAction?, [FileAction], FileAction?) {
         let all = m.actions
-        let primary = all.first
         let trailing = all.dropFirst().first { $0.kind == .keep }
-        let rest = all.dropFirst().filter { $0 != trailing }
-        let middle = rest.first
-        let more = Array(rest.dropFirst())
-        return HStack(spacing: 8) {
-            if let primary {
-                Button { onAction(primary) } label: { Text(primary.title).lineLimit(1).fixedSize() }
-                    .buttonStyle(AccentButtonStyle(fill: primary.confirm == nil ? Color(nsColor: .controlAccentColor) : .orange))
-                if !more.isEmpty { moreMenu(more) }
-            }
-            if let middle { plainButton(middle) }
-            Spacer()
-            if let trailing { plainButton(trailing) }
+        return (all.first, all.dropFirst().filter { $0 != trailing }, trailing)
+    }
+
+    private var actions: some View {
+        let (primary, rest, trailing) = splitActions
+        // The card is already as wide as this first layout needs (up to maxWidth); past that, fall back.
+        return ViewThatFits(in: .horizontal) {
+            actionRow(primary, middle: rest.first, more: Array(rest.dropFirst()), trailing: trailing, fixed: true)
+            actionRow(primary, middle: nil, more: rest, trailing: trailing, fixed: true)
+            actionRow(primary, middle: nil, more: rest, trailing: trailing, fixed: false)
         }
         .controlSize(.regular)
         .padding(.top, 4)
         .disabled(!state.enabled)
+    }
+
+    private func actionRow(
+        _ primary: FileAction?, middle: FileAction?, more: [FileAction], trailing: FileAction?, fixed: Bool
+    ) -> some View {
+        HStack(spacing: 8) {
+            if let primary {
+                Button { onAction(primary) } label: {
+                    Text(primary.title).lineLimit(1).truncationMode(.middle).fixedSize(horizontal: fixed, vertical: true)
+                }
+                .buttonStyle(AccentButtonStyle(fill: primary.confirm == nil ? Color(nsColor: .controlAccentColor) : .orange))
+                if !more.isEmpty { moreMenu(more) }
+            }
+            if let middle { plainButton(middle) }
+            Spacer(minLength: trailing == nil ? 0 : 8)
+            if let trailing { plainButton(trailing) }
+        }
     }
 
     private func plainButton(_ a: FileAction) -> some View {
