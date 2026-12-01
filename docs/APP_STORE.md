@@ -38,7 +38,7 @@ Suggested answers. Landfall has no server, no analytics and no ads, and doesn't 
 
 | Data type | Collected for | Linked to the user | Tracking |
 |---|---|---|---|
-| User content: other user content | App functionality: Smart Filing, when turned on, sends part of a file's text, its name, type, size and download site, and your folder and client names to Anthropic to choose a folder | No | No |
+| User content: other user content | App functionality: Smart Filing, when turned on, sends part of a file's text, its name, type, size and download site, and your folder and client names to Anthropic to choose a folder; Ask Landfall, when used, sends your request and a list of file names, kinds, sizes, dates and folders | No | No |
 
 **Owner:** the conservative reading above declares Smart Filing even though it's off by default and goes to the person's own Anthropic account. The alternative is "Data not collected", on the grounds that Heavystack never receives anything. Pick one, then press **Publish** on the App Privacy page: publishing attests that the answers are accurate.
 
@@ -74,6 +74,9 @@ Suggested answers. Landfall has no server, no analytics and no ads, and doesn't 
 >
 > SPACE REPORT
 > Finds rebuildable folders (node_modules, build caches) in code projects you haven't touched in weeks, and clears them to the Trash when you say so.
+>
+> ASK LANDFALL
+> Say what you want in plain words: "put all the PDFs on the Desktop in a folder called Papers in Documents". Landfall shows the plan, file by file, and moves nothing until you click Apply. With your own Anthropic API key; it sends file names, never what's inside.
 >
 > SMART FILING, IF YOU WANT IT
 > Optional: with your own Anthropic API key, Landfall can read what's inside a file it isn't sure about and pick its folder. Nothing is sent until you turn it on, you choose how much text, and credentials and other people's résumés are never sent.

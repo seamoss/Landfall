@@ -6,7 +6,7 @@ Landfall watches **Downloads**, **Desktop** and **Documents**, works out what ea
 
 A native macOS menu bar app and command-line tool. macOS 14+, designed for macOS 26. No dependencies.
 
-[Install](#install) · [How it works](#how-it-works) · [Toasts](#toasts) · [Smart Filing](#smart-filing) · [Organize Desktop](#organize-desktop) · [The menu and Settings](#the-menu-and-settings) · [Command line](#command-line) · [Configuration](#configuration) · [Development](#development) · [Releasing](#releasing) · [Decisions](docs/adr/README.md) · [Changelog](CHANGELOG.md)
+[Install](#install) · [How it works](#how-it-works) · [Toasts](#toasts) · [Smart Filing](#smart-filing) · [Ask Landfall](#ask-landfall) · [Organize Desktop](#organize-desktop) · [The menu and Settings](#the-menu-and-settings) · [Command line](#command-line) · [Configuration](#configuration) · [Development](#development) · [Releasing](#releasing) · [Decisions](docs/adr/README.md) · [Changelog](CHANGELOG.md)
 
 ## Install
 
@@ -106,6 +106,12 @@ Settings › Smart Filing:
 - **Privacy:** choose how much text is sent (1,500 / 4,000 / 8,000 characters). Also sent: file name, type, size, download site, your folder names, client names and aliases. **Never sent:** credentials or anything that looks like a secret, résumés and contact cards, people's names from your client list. **Try on a File…** shows the exact text before anything is sent.
 - **Clients & Projects:** the names, aliases, people, sites and meetings that both Smart Filing and the built-in rules use.
 
+## Ask Landfall
+
+**Ask Landfall…** in the menu (or `landfall ask "…"`) takes a request in plain words, such as *"Put all the PDFs on the Desktop in a folder called Papers in Documents"*, and shows Claude's plan before anything happens: each file and where it would go, with a checkbox. Moves start ticked, Trash steps unticked. Apply carries out the ticked ones as ordinary recorded moves, and Undo All reverses them.
+
+Claude sees a list of what's in Downloads, on the Desktop and loose in Documents (names, kinds, sizes, dates, folders) and your library's folder names; never what's inside a file, never your Never Touch folders, never credentials or other private files. Landfall checks the plan before you see it and drops anything outside your library and watched folders. It uses your Smart Filing API key and asks once before the first request. `landfall ask "…" --dry-run` prints exactly what would be sent ([ADR 0012](docs/adr/0012-ask-landfall.md)).
+
 ## Organize Desktop
 
 The Desktop files into dated folders (`Desktop/2026-10-13/`) so things stay at hand while you use them. **Organize Desktop…** in the menu finishes the job: every item in those folders is listed by date with a suggestion: **file it into Documents for good** (the same rules, asked where it would go if the Desktop filed into the library), **Trash** (duplicates, opened installers, archives already unzipped), or **Leave**. Change any of them, or a whole day at once, then Apply. Folders from the last 7 days start as Leave, since the Desktop is a working shelf. Dated folders left empty go to the Trash. Every move is an ordinary recorded event: **Undo All** reverses the batch, and `landfall why` explains any item ([ADR 0011](docs/adr/0011-desktop-organizer.md)).
@@ -114,7 +120,7 @@ From the command line: `landfall organize` previews, `--apply` does the suggeste
 
 ## The menu and Settings
 
-The menu bar glyph shows a count when decisions are waiting. The menu lists what needs a decision (with Apply All), what landed recently and where it went (each with **File To ▸** your most-used folders or Choose Folder…, for anything left in place or filed somewhere you'd rather it wasn't), and tools: Smart File unplaced items, import credentials to 1Password, Scan Now (⌘R), Review Kept Items, Organize Desktop…, Space Report, Undo Last Action (⌘Z), Mode, Settings… (⌘,).
+The menu bar glyph shows a count when decisions are waiting. The menu lists what needs a decision (with Apply All), what landed recently and where it went (each with **File To ▸** your most-used folders or Choose Folder…, for anything left in place or filed somewhere you'd rather it wasn't), and tools: Smart File unplaced items, import credentials to 1Password, Scan Now (⌘R), Review Kept Items, Ask Landfall… (⌘K), Organize Desktop…, Space Report, Undo Last Action (⌘Z), Mode, Settings… (⌘,).
 
 Settings has four panes; changes apply immediately:
 

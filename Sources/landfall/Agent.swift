@@ -170,6 +170,7 @@ final class Agent: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         case "settings": openSettings()
         case "about": showAbout()
         case "organize": OrganizerWindowController.show(engine: e)
+        case "ask": AskWindowController.show(engine: e)
         case "scan": e.scanNow()
         case "space": weeklySpaceReport(force: true)
         case "updates": Updater.shared.checkForUpdates()

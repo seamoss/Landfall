@@ -170,6 +170,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             _ = rk.detail("\(keptCount)")
             menu.addItem(rk)
         }
+        menu.addItem(ActionItem("Ask Landfall…", symbol: "text.bubble", key: "k") { AskWindowController.show(engine: e) })
         menu.addItem(ActionItem("Organize Desktop…", symbol: "square.grid.3x1.folder.badge.plus") { OrganizerWindowController.show(engine: e) })
         let space = ActionItem("Space Report", symbol: "internaldrive") { Agent.shared?.weeklySpaceReport(force: true) }
         if case .measuring(let started) = Agent.shared?.space.phase {

@@ -137,13 +137,13 @@ extension Engine {
     }
 
     /// Start following something Landfall hadn't tracked (it was put in a filing folder by hand).
-    func track(_ path: String) -> Int64 {
+    func track(_ path: String, reason: String = "found in a filing folder") -> Int64 {
         let q = Inspector.quick(URL(fileURLWithPath: path))
         let id = ledger.insertItem(name: (path as NSString).lastPathComponent, kind: q?.isDir == true ? "dir" : "file",
                                    root: locate(path)?.root.name ?? "", path: path, inode: Int64(q?.inode ?? 0),
                                    size: q?.size ?? 0, firstSeen: q?.added ?? clock(), bookmark: Mover.bookmark(path))
         ledger.update(id, ["status": "filed"])
-        ledger.addEvent(id, "arrived", dst: path, reason: "found in a filing folder")
+        ledger.addEvent(id, "arrived", dst: path, reason: reason)
         return id
     }
 

@@ -10,6 +10,7 @@ landfall — watches Downloads, Desktop and Documents and files what lands there
   landfall init [--force]              write the starter config (~/.config/landfall/config.json)
   landfall scan [--root R] [--recheck] classify everything now (respects mode)
   landfall never-touch [add|remove <folder…>]   folders Landfall never touches (watching, filing, Space Report, cleaning)
+  landfall ask "<request>" [--dry-run] [--apply [--trash]]   plan moves from plain words (uses your Anthropic key)
   landfall organize [--apply] [--all]  sort the Desktop's dated folders: into Documents for good, or the Trash
                                        (the last week's folders are left unless --all)
   landfall rescan [--root R] [--kept]  re-judge everything waiting and clear out entries for files that are gone;
@@ -192,6 +193,65 @@ case "never-touch", "nevertouch", "ignore":
     }
     if sub != "list" { do { try c.save() } catch { die("\(error)") } }
     print(c.neverTouch.isEmpty ? "Nothing on the Never Touch list." : c.neverTouch.map { "  \($0)" }.joined(separator: "\n"))
+
+case "ask":
+    // A plain-language request becomes a reviewed plan. Prints the plan; --apply carries out its moves,
+    // and its Trash steps only with --trash as well. --dry-run prints what would be sent, sending nothing.
+    let request = args.enumerated().filter { i, a in !a.hasPrefix("--") && (i == 0 || args[i - 1] != "--snapshot") }
+        .map(\.element).joined(separator: " ")
+    if let out = option("--snapshot") {
+        // The window as it asks, then with the plan (a real request; the window's consent step is skipped here).
+        let e = makeEngine()
+        let wc = AskWindowController(engine: e)
+        let m = wc.model
+        m.request = request
+        if !request.isEmpty {
+            let (items, truncated) = Ask.inventory(e)
+            m.phase = .asking(started: Date())
+            Task {
+                let p = try? await Ask.plan(request, items: items, truncated: truncated, config: e.config)
+                await MainActor.run {
+                    m.plan = p
+                    m.selected = Set(p?.steps.filter { $0.action == .move }.map(\.id) ?? [])
+                    m.phase = p == nil ? .idle : .planned
+                }
+            }
+        }
+        captureWindow(wc.window, to: out, until: { !m.busy })
+    }
+    guard !request.isEmpty else { die("usage: landfall ask \"<what to do>\" [--dry-run] [--apply [--trash]]") }
+    let e = makeEngine()
+    let (items, truncated) = Ask.inventory(e)
+    if flag("--dry-run") {
+        print(Ask.prompt(request, items: items, config: e.config))
+        print(dim("\n\(items.count) items\(truncated ? " (cut to \(Ask.maxItems))" : ""). Nothing was sent."))
+        exit(0)
+    }
+    var result: Result<Ask.Plan, Error>?
+    Task { do { result = .success(try await Ask.plan(request, items: items, truncated: truncated, config: e.config)) } catch { result = .failure(error) } }
+    print(dim("Asking Claude (\(items.count) items listed)…"))
+    while result == nil { RunLoop.main.run(until: Date().addingTimeInterval(0.2)) }
+    let plan: Ask.Plan
+    switch result! {
+    case .success(let p): plan = p
+    case .failure(let err): die("\(err)")
+    }
+    if !plan.summary.isEmpty { print(bold(plan.summary)) }
+    for st in plan.steps {
+        let to = st.action == .trash ? "→ Trash" : "→ \(Ask.label(for: st.destination ?? "", config: e.config))\(st.newName.map { " as \($0)" } ?? "")"
+        print("  \(st.item.name)  \(to)  \(dim("[\(st.item.place)] \(st.why)"))")
+    }
+    for d in plan.dropped { print(dim("  not in the plan: \(d)")) }
+    if plan.steps.isEmpty { print("Nothing to do."); exit(0) }
+    guard flag("--apply") else {
+        print(dim("\nNothing moved. Add --apply to do the moves (and --trash for the Trash steps), or use Ask Landfall… in the menu."))
+        exit(0)
+    }
+    var done = 0
+    for st in plan.steps where st.action == .move || flag("--trash") {
+        do { try e.applyAsk(st, request: plan.request); done += 1 } catch { print("✗ \(st.item.name): \(error)") }
+    }
+    print("\(done) done. `landfall undo` reverses the last one; each is in `landfall recent`.")
 
 case "organize":
     // Everything in the Desktop's dated folders: into the library for good, to the Trash, or left.
