@@ -5,6 +5,8 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-01
+
 ### Added
 - **Ask Landfall** (menu, ⌘K while the menu is open; or `landfall ask "…"`): say what to do in plain words, such as "put all the PDFs on the Desktop in a folder called Papers in Documents". Claude plans it from file names (never contents) with your own Anthropic key; you review every step before anything moves, Trash steps start unticked, and Undo All reverses the lot.
 

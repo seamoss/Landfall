@@ -6,6 +6,21 @@
     <description>Landfall updates</description>
     <language>en</language>
     <item>
+      <title>Landfall 0.7.3</title>
+      <pubDate>Tue, 01 Dec 2026 23:52:04 -0000</pubDate>
+      <sparkle:version>202612011551</sparkle:version>
+      <sparkle:shortVersionString>0.7.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.7.3</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><b>Ask Landfall</b> (menu, ⌘K while the menu is open; or <code>landfall ask &quot;…&quot;</code>): say what to do in plain words, such as &quot;put all the PDFs on the Desktop in a folder called Papers in Documents&quot;. Claude plans it from file names (never contents) with your own Anthropic key; you review every step before anything moves, Trash steps start unticked, and Undo All reverses the lot.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.7.3/Landfall-0.7.3.dmg" type="application/octet-stream" sparkle:edSignature="PEYXPeDQOsJI+1Aj/52M8oHdb7PAw7SL31Vb+WOWHxerxAgWDLUnIpTjJh8vQgTEY1lmame69Rg0Xn33bryhCQ==" length="5373455"/>
+    </item>
+    <item>
       <title>Landfall 0.7.2</title>
       <pubDate>Tue, 01 Dec 2026 23:25:10 -0000</pubDate>
       <sparkle:version>202612011524</sparkle:version>
