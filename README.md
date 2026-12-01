@@ -186,11 +186,11 @@ Layout: `Sources/LandfallCore` (engine, classifier, ledger, actions — no UI), 
 A sandboxed edition for the Mac App Store is built from the same sources ([ADR 0010](docs/adr/0010-mac-app-store-edition.md)):
 
 ```bash
-./scripts/mas.sh            # generate Landfall.xcodeproj, archive, export dist/mas/Landfall.pkg
-./scripts/mas.sh --upload   # …and upload the build to App Store Connect
+./scripts/mas.sh            # generate Landfall.xcodeproj, archive, export dist/mas/Landfall-<version>-<build>.pkg
+./scripts/mas.sh --upload   # …and upload it to App Store Connect (TestFlight)
 ```
 
-It needs XcodeGen (`brew install xcodegen`) and Xcode signed in to the team. Differences from the GitHub edition: Desktop and Documents are granted once in Settings › General › Permissions; updates come from the App Store; no command-line tool, Run in Terminal, Move to Applications or 1Password CLI import.
+It needs XcodeGen (`brew install xcodegen`). Signing and upload use an App Store Connect API key in `.appstore/` (git-ignored): `AuthKey_<id>.p8` and its issuer ID in `.appstore/issuer`, so no keychain certificate or Xcode sign-in is needed; without one, the account signed in to Xcode is used. The listing copy, privacy answers and review notes are in [docs/APP_STORE.md](docs/APP_STORE.md). Differences from the GitHub edition: Desktop and Documents are granted once in Settings › General › Permissions; updates come from the App Store; no command-line tool, Run in Terminal, Move to Applications or 1Password CLI import.
 
 ## Releasing
 

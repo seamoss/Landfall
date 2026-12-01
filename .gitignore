@@ -4,3 +4,7 @@
 .DS_Store
 dist/
 Landfall.xcodeproj/
+
+# App Store Connect API key (private, never commit)
+.appstore/
+*.p8
