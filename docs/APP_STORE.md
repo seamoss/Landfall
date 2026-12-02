@@ -17,7 +17,7 @@ Signing and upload use the App Store Connect API key in `.appstore/` (git-ignore
 
 | Field | Value |
 |---|---|
-| Name | Landfall |
+| Name | Landfall File Organizer |
 | Subtitle (30 max) | Files what lands, undoably |
 | Primary category | Productivity |
 | Secondary category | Utilities |
@@ -26,8 +26,8 @@ Signing and upload use the App Store Connect API key in `.appstore/` (git-ignore
 
 ## Pricing and Availability
 
-- **Price:** **Owner.** Free, or paid up front. Landfall has no in-app purchases; Smart Filing uses the person's own Anthropic key, so it costs Heavystack nothing per user.
-- **Availability:** **Owner.** Suggest every country and region except China mainland (Smart Filing sends text to an AI service, which needs a filing there).
+- **Price:** free, in all 174 countries and regions (set 2026-12-01). Landfall has no in-app purchases; Smart Filing and Ask Landfall use the person's own Anthropic key, so they cost Heavystack nothing per user.
+- **Availability:** every country and region except China mainland, which needs a Security Assessment and an AI-content (AIGC) filing for apps with AI features.
 - **Distribution:** public.
 
 ## App Privacy
@@ -40,11 +40,11 @@ Suggested answers. Landfall has no server, no analytics and no ads, and doesn't 
 |---|---|---|---|
 | User content: other user content | App functionality: Smart Filing, when turned on, sends part of a file's text, its name, type, size and download site, the title of the meeting it arrived during, and your folder and client names to Anthropic to choose a folder; Ask Landfall, when used, sends your request and a list of file names, kinds, sizes, dates and folders | No | No |
 
-**Owner:** the conservative reading above declares Smart Filing even though it's off by default and goes to the person's own Anthropic account. The alternative is "Data not collected", on the grounds that Heavystack never receives anything. Pick one, then press **Publish** on the App Privacy page: publishing attests that the answers are accurate.
+Decided 2026-12-01: declare it (the conservative reading), even though both features are off by default and go to the person's own Anthropic account. In App Store Connect: Other User Content, used for App Functionality, not linked to the user, not used for tracking. **Owner:** press **Publish** on the App Privacy page; publishing attests that the answers are accurate.
 
 ## Version: product page
 
-**Owner:** the version is `VERSION` (0.7.x today). The store accepts that, but a first store release is often `1.0.0`; change `VERSION` before archiving if so.
+The first store version is 0.7.4, the same build as the GitHub release.
 
 **Promotional text** (170 max):
 
@@ -95,7 +95,7 @@ Suggested answers. Landfall has no server, no analytics and no ads, and doesn't 
 | Copyright | 2026 Heavystack |
 | Release | Manually release this version |
 
-**Screenshots:** Mac, 2880 × 1800 (or 1440 × 900), at least one: a toast over the Desktop, the menu with Recently Landed, Organize Desktop, and Settings › Folders.
+**Screenshots:** 1440 × 900, in [appstore/screenshots](appstore/screenshots): toasts, Ask Landfall, Organize Desktop, Space Report. They're Landfall's real windows over made-up files (`LANDFALL_HOME` and `LANDFALL_USER_HOME` point it at a staged home), composed with `swift scripts/compose-screenshot.swift <out.png> "<title>" "<subtitle>" <image>…`.
 
 ## App Review Information
 
@@ -109,6 +109,6 @@ Suggested answers. Landfall has no server, no analytics and no ads, and doesn't 
 >
 > Every move can be undone from the menu (Undo Last Action) or the card. Organize Desktop and Space Report are in the menu. Space Report looks at ~/Documents/Dev and only lists folders, unless you ask it to move them to the Trash.
 >
-> Smart Filing (Settings › Smart Filing) is optional and off by default. It uses the reviewer's own Anthropic API key and asks for consent, naming Anthropic and what is sent, before it is turned on. It isn't needed to review the app.
+> Smart Filing (Settings › Smart Filing) and Ask Landfall (in the menu) are optional. Both use the reviewer's own Anthropic API key and ask for consent, naming Anthropic and what is sent, before anything is sent. Neither is needed to review the app.
 >
 > Landfall asks before adding itself to login items.

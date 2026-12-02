@@ -234,7 +234,15 @@ public enum Ask {
                 seen.insert(n)
                 continue
             }
-            let dest = (raw["destination"] as? String ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+            var dest = (raw["destination"] as? String ?? "").trimmingCharacters(in: .whitespaces)
+            // Also accept a full path or a ~ path, when it points inside one of the places.
+            let expanded = normalize(Paths.expand(dest))
+            if dest.hasPrefix("/") || dest.hasPrefix("~"),
+               let root = roots.sorted(by: { $0.path.count > $1.path.count })
+                .first(where: { expanded == $0.path || expanded.hasPrefix($0.path + "/") }) {
+                dest = root.label + expanded.dropFirst(root.path.count)
+            }
+            dest = dest.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
             let parts = dest.split(separator: "/").map(String.init)
             guard let first = parts.first, let root = roots.first(where: { $0.label.caseInsensitiveCompare(first) == .orderedSame }),
                   !parts.contains(".."), !parts.contains("."), !dest.hasPrefix("~") else {

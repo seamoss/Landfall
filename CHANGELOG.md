@@ -5,6 +5,13 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Changed
+- Ask Landfall's request field is locked while a plan is showing (New Request unlocks it), so the plan always matches the request, and it no longer offers autocorrect or Writing Tools.
+- Destinations on toasts read from your library or watched folder ("Documents › Clients › Acme") wherever the library lives.
+
+### Fixed
+- Ask Landfall accepted a plan's destination only in the "Documents/…" form; a full or `~` path inside the same place was dropped.
+
 ## [0.7.4] - 2026-12-01
 
 ### Added

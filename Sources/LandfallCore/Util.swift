@@ -15,6 +15,10 @@ public enum LandfallError: Error, CustomStringConvertible {
 public enum Paths {
     /// The user's real home folder — the base for watched folders, even inside the App Sandbox.
     public static let home: String = {
+        // LANDFALL_USER_HOME stands in for your home folder: previews and screenshots against made-up files.
+        if let h = ProcessInfo.processInfo.environment["LANDFALL_USER_HOME"], !h.isEmpty {
+            return URL(fileURLWithPath: h).resolvingSymlinksInPath().path
+        }
         if let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir { return String(cString: dir) }
         return NSHomeDirectory()
     }()
@@ -52,7 +56,10 @@ public enum Paths {
     }
 
     public static func pretty(_ p: String) -> String {
-        p.hasPrefix(home) ? "~" + p.dropFirst(home.count) : p
+        if p == home || p.hasPrefix(home + "/") { return "~" + p.dropFirst(home.count) }
+        // The same place spelled through a symlink (/private/tmp vs /tmp).
+        let n = normalize(p), h = normalize(home)
+        return n == h || n.hasPrefix(h + "/") ? "~" + n.dropFirst(h.count) : p
     }
 }
 

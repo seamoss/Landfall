@@ -108,3 +108,24 @@ extension AskTests {
         XCTAssertEqual(Ask.label(for: s.desktop.path, config: s.config), "Desktop")
     }
 }
+
+extension AskTests {
+    func testToastDestinationsReadFromTheLibraryWhereverItIs() {
+        let d = Decision(action: .move, destination: s.lib("Clients/Acme"), confidence: 1, rule: "t", reason: "t")
+        XCTAssertEqual(ActionPlanner.label(forDestination: d, config: s.config), s.library.lastPathComponent + " › Clients › Acme")
+    }
+}
+
+extension AskTests {
+    func testFullAndTildePathsInsideAPlaceAreAccepted() throws {
+        let (_, items) = try items()
+        let steps: [[String: Any]] = [
+            ["item": id(items, "a.pdf"), "action": "move", "destination": s.lib("Papers"), "rename": "", "why": "x"],
+            ["item": id(items, "b.pdf"), "action": "move", "destination": "/etc/Papers", "rename": "", "why": "x"],
+        ]
+        let plan = Ask.validated(["summary": "", "steps": steps], request: "r", items: items, truncated: false, config: s.config)
+        XCTAssertEqual(plan.steps.map(\.item.name), ["a.pdf"])
+        XCTAssertEqual(plan.steps.first?.destination, normalize(s.lib("Papers")))
+        XCTAssertEqual(plan.dropped.count, 1, "a full path outside every place is still refused")
+    }
+}

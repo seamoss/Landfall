@@ -149,7 +149,10 @@ struct AskView: View {
         .frame(minWidth: 640, minHeight: 440)
         .onAppear { focused = true }
         // Once there's a plan, the plan has the attention: leave the field (and close any typing panels).
-        .onChange(of: model.phase) { _, phase in if case .planned = phase { focused = false } }
+        .onChange(of: model.phase) { _, phase in
+            guard case .planned = phase else { return }
+            focused = false
+        }
     }
 
     private var prompt: some View {
@@ -158,15 +161,18 @@ struct AskView: View {
             Text("Say what to do with what's in Downloads, on the Desktop or loose in Documents. Claude plans it from file names; you review the plan before anything moves.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                TextField("e.g. Put all the PDFs on the Desktop in a folder called Papers in Documents", text: $model.request, axis: .vertical)
+                TextField("e.g. Put all the PDFs on the Desktop in a folder called Papers in Documents", text: $model.request)
                     .textFieldStyle(.roundedBorder)
-                    .lineLimit(1...4)
+                    // A request, not prose: no autocorrect, and no Writing Tools panel floating over the plan.
+                    .autocorrectionDisabled()
+                    .modifier(NoWritingTools())
                     .focused($focused)
                     .onSubmit { model.ask() }
-                    .disabled(model.busy)
+                    // The plan below belongs to this exact request: New Request makes it editable again.
+                    .disabled(model.busy || model.plan != nil)
                 Button("Plan") { model.ask() }
                     .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(model.busy || model.request.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(model.busy || model.plan != nil || model.request.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             if !model.error.isEmpty {
                 Label(model.error, systemImage: "exclamationmark.triangle.fill")
@@ -267,6 +273,12 @@ struct AskView: View {
             }
         }
         .padding(12)
+    }
+}
+
+struct NoWritingTools: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) { content.writingToolsBehavior(.disabled) } else { content }
     }
 }
 

@@ -441,6 +441,18 @@ public enum ActionPlanner {
     }
 
     /// "~/Documents/Meetings/Globex/2026-09" → "Documents › Meetings › Globex › 2026-09"
+    /// "Documents › Clients › Acme": relative to the library or watched folder it's in, so it reads the
+    /// same wherever the library lives; anything else relative to your home folder.
+    public static func label(forDestination d: Decision, config: Config) -> String? {
+        guard d.action == .move, let dest = d.destination else { return d.action == .trash ? "Trash" : nil }
+        let n = normalize(dest)
+        let inPlace = Ask.destinationRoots(config).contains { n == $0.path || n.hasPrefix($0.path + "/") }
+        guard inPlace else { return label(forDestination: d) }
+        var label = Ask.label(for: n, config: config).split(separator: "/").joined(separator: " › ")
+        if let name = d.newName { label += "  as “\(name)”" }
+        return label
+    }
+
     public static func label(forDestination d: Decision) -> String? {
         guard d.action == .move, let dest = d.destination else { return d.action == .trash ? "Trash" : nil }
         let home = Paths.home + "/"

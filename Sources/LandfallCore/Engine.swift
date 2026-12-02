@@ -619,7 +619,7 @@ public final class Engine: ClassifierContext {
         var m = ToastModel(itemId: itemId, url: url, name: f.name, kind: kind,
                            subtitle: "\(kind.label) · \(formatBytes(f.size))", trust: trust,
                            suggestion: d.map(\.reason), actions: actions, decision: d, editor: editor)
-        m.destinationLabel = d.flatMap(ActionPlanner.label(forDestination:))
+        m.destinationLabel = d.flatMap { ActionPlanner.label(forDestination: $0, config: config) }
         m.root = root?.name
         m.autoFile = itemId != nil && ActionPlanner.mayAutoFile(d, kind: kind, trust: trust, config: config)
         if m.autoFile {
