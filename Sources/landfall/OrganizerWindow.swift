@@ -26,8 +26,9 @@ final class OrganizerModel: ObservableObject {
     /// ledger (main thread only) stays safe.
     private func stepwise<T>(_ items: [T], verb: String, name: @escaping (T) -> String, each: @escaping (T) -> Void,
                              finished: @escaping () -> Void) {
+        let activity = Activity.shared.begin("Organize Desktop: \(verb.lowercased()) \(items.count) item\(items.count == 1 ? "" : "s")")
         func step(_ i: Int) {
-            guard i < items.count else { progress = nil; busy = false; finished(); return }
+            guard i < items.count else { progress = nil; busy = false; Activity.shared.end(activity); finished(); return }
             progress = (i, items.count, verb, name(items[i]))
             DispatchQueue.main.async {
                 each(items[i])

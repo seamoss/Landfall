@@ -59,11 +59,13 @@ final class AskModel: ObservableObject {
         let config = engine.config
         phase = .asking(started: Date())
         plan = nil
+        let busy = Activity.shared.begin("Ask Landfall: planning")
         Log.info("ask: \(text) (\(items.count) items listed)")
         Task {
             do {
                 let p = try await Ask.plan(text, items: items, truncated: truncated, config: config)
                 await MainActor.run {
+                    Activity.shared.end(busy)
                     self.plan = p
                     self.selected = Set(p.steps.filter { $0.action == .move }.map(\.id))
                     self.phase = .planned
@@ -71,6 +73,7 @@ final class AskModel: ObservableObject {
                 }
             } catch {
                 await MainActor.run {
+                    Activity.shared.end(busy)
                     self.error = "\(error)"
                     self.phase = .idle
                     Log.error("ask failed: \(error)")
@@ -90,8 +93,10 @@ final class AskModel: ObservableObject {
         guard !work.isEmpty else { return }
         var done: [Int64] = []
         var failures: [String] = []
+        let busy = Activity.shared.begin("Ask Landfall: moving \(work.count) item\(work.count == 1 ? "" : "s")")
         func step(_ i: Int) {
             guard i < work.count else {
+                Activity.shared.end(busy)
                 applied = done
                 phase = .done
                 let moved = done.count

@@ -5,6 +5,9 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Added
+- **The menu bar shows when Landfall is working.** While something long runs (a Space Report, Organize Desktop or Ask Landfall applying a batch, Ask Landfall planning, Smart Filing, search indexing), the arrow bobs above the shoreline, and the menu's first line says what it's doing. When a file is filed, the arrow drops onto the shoreline once; a batch plays it once. Quick work never flickers (it starts after a second), and with Reduce Motion on, nothing moves: the arrow just fades while working.
+
 ## [0.7.5] - 2026-12-01
 
 ### Changed

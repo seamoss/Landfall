@@ -343,6 +343,7 @@ public final class Engine: ClassifierContext {
             ledger.addEvent(id, "moved", src: path, dst: np, rule: d.rule, confidence: d.confidence, reason: d.reason,
                             applied: true)
             Log.info("filed \(src.lastPathComponent) → \(Paths.pretty(np)) [\(d.rule)]")
+            Activity.shared.landed()
         case .trash:
             let dst = try Mover.trash(src)
             ledger.update(id, ["path": dst.path, "status": "trashed", "decision": d.json])
@@ -420,9 +421,10 @@ public final class Engine: ClassifierContext {
             done?(rows.count)
         }
         if async {
+            let busy = Activity.shared.begin("Indexing \(items.count) items for search")
             DispatchQueue.global(qos: .utility).async {
                 let rows = work()
-                DispatchQueue.main.async { write(rows) }
+                DispatchQueue.main.async { write(rows); Activity.shared.end(busy) }
             }
         } else {
             write(work())
@@ -462,7 +464,8 @@ public final class Engine: ClassifierContext {
             enrich(&f, firstSeen: it.firstSeen)
         }
         smartInFlight.insert(id)
-        defer { smartInFlight.remove(id) }
+        let busy = Activity.shared.begin("Smart Filing \(it.name)")
+        defer { smartInFlight.remove(id); Activity.shared.end(busy) }
         do {
             var d = try await AIAdvisor.suggest(f, decision: rulesDecision ?? it.decision, config: config)
             if let root = locate(it.path)?.root { d = classifier.localize(d, f, root) }

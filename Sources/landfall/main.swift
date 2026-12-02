@@ -253,6 +253,29 @@ case "ask":
     }
     print("\(done) done. `landfall undo` reverses the last one; each is in `landfall recent`.")
 
+case "glyph":
+    // Preview the menu bar glyph's frames: resting, working (bob), landed (drop), Reduce Motion.
+    guard let out = option("--snapshot") else { die("usage: landfall glyph --snapshot strip.png") }
+    let frames = [MenuBarController.glyph] + MenuBarController.bobFrames.enumerated().filter { $0.offset % 3 == 0 }.map(\.element)
+        + MenuBarController.dropFrames + [MenuBarController.busyStill]
+    let cell: CGFloat = 72, rowH: CGFloat = 80
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(cell) * frames.count, pixelsHigh: Int(rowH * 2), bitsPerSample: 8,
+                               samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    for (row, (bg, fg)) in [(NSColor(white: 0.93, alpha: 1), NSColor.black), (NSColor(white: 0.16, alpha: 1), NSColor.white)].enumerated() {
+        bg.setFill(); NSRect(x: 0, y: CGFloat(row) * rowH, width: cell * CGFloat(frames.count), height: rowH).fill()
+        for (i, f) in frames.enumerated() {
+            let tinted = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { r in
+                f.draw(in: r); fg.set(); r.fill(using: .sourceAtop); return true
+            }
+            tinted.draw(in: NSRect(x: CGFloat(i) * cell + 9, y: CGFloat(row) * rowH + 8, width: 54, height: 54))
+        }
+    }
+    NSGraphicsContext.restoreGraphicsState()
+    do { try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out)) } catch { die("\(error)") }
+    print("wrote \(out): rest, 8 bob frames, \(MenuBarController.dropFrames.count) drop frames, reduce-motion")
+
 case "organize":
     // Everything in the Desktop's dated folders: into the library for good, to the Trash, or left.
     let e = makeEngine()

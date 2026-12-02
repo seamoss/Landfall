@@ -39,26 +39,30 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         statusItem.menu = menu
         engine.onChange = { [weak self] in self?.refreshBadge() }
         Updater.shared.onChange = { [weak self] in self?.refreshBadge() }
+        Activity.shared.onChange = { [weak self] in self?.activityChanged() }
+        Activity.shared.onLanded = { [weak self] in self?.landed() }
         refreshBadge()
     }
 
-    /// The app icon's idea in a template glyph: an arrow touching down on a shoreline.
-    static let glyph: NSImage = {
+    /// The app icon's idea in a template glyph: an arrow touching down on a shoreline. `arrowDY` moves
+    /// the arrow (down is positive) and `arrowAlpha` fades it; the shoreline never moves.
+    static func glyph(arrowDY: CGFloat = 0, arrowAlpha: CGFloat = 1) -> NSImage {
         let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
-            NSColor.black.set()
+            NSColor.black.withAlphaComponent(arrowAlpha).set()
             let arrow = NSBezierPath()
-            arrow.move(to: NSPoint(x: 7.6, y: 1.5))
-            arrow.line(to: NSPoint(x: 10.4, y: 1.5))
-            arrow.line(to: NSPoint(x: 10.4, y: 7.5))
-            arrow.line(to: NSPoint(x: 13.6, y: 7.5))
-            arrow.line(to: NSPoint(x: 9, y: 13))
-            arrow.line(to: NSPoint(x: 4.4, y: 7.5))
-            arrow.line(to: NSPoint(x: 7.6, y: 7.5))
+            arrow.move(to: NSPoint(x: 7.6, y: 1.5 + arrowDY))
+            arrow.line(to: NSPoint(x: 10.4, y: 1.5 + arrowDY))
+            arrow.line(to: NSPoint(x: 10.4, y: 7.5 + arrowDY))
+            arrow.line(to: NSPoint(x: 13.6, y: 7.5 + arrowDY))
+            arrow.line(to: NSPoint(x: 9, y: 13 + arrowDY))
+            arrow.line(to: NSPoint(x: 4.4, y: 7.5 + arrowDY))
+            arrow.line(to: NSPoint(x: 7.6, y: 7.5 + arrowDY))
             arrow.close()
             arrow.lineJoinStyle = .round
             arrow.lineWidth = 1
             arrow.fill()
             arrow.stroke()
+            NSColor.black.set()
             let shore = NSBezierPath()
             shore.move(to: NSPoint(x: 1.5, y: 16.2))
             shore.curve(to: NSPoint(x: 16.5, y: 16.2), controlPoint1: NSPoint(x: 6, y: 13.4), controlPoint2: NSPoint(x: 12, y: 13.4))
@@ -70,7 +74,87 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         img.isTemplate = true
         img.accessibilityDescription = "Landfall"
         return img
-    }()
+    }
+
+    static let glyph: NSImage = glyph()
+
+    // MARK: Animation
+
+    /// Working: the arrow bobs gently above the shore (1.2 s per bob, 20 fps).
+    static let bobFrames: [NSImage] = (0..<24).map { i in
+        glyph(arrowDY: -2.4 * (0.5 - 0.5 * cos(2 * .pi * CGFloat(i) / 24)))
+    }
+    /// Landed: the arrow drops in from above, touches down a little past the shore, and settles (0.4 s).
+    static let dropFrames: [NSImage] = [-6, -4.5, -3, -1.5, 0, 1.2, 1.6, 1.0, 0.4, 0].map { glyph(arrowDY: $0) }
+    /// Working, with Reduce Motion on: no movement, just a faded arrow.
+    static let busyStill = glyph(arrowAlpha: 0.45)
+
+    private var busyTimer: Timer?
+    private var busyStart: DispatchWorkItem?
+    private var landingTimer: Timer?
+    private var lastLanding = Date.distantPast
+    private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    private var busy: Bool { busyTimer != nil || statusItem.button?.image === Self.busyStill }
+
+    /// Long work only shows after a second, so quick jobs never flicker the menu bar.
+    private func activityChanged() {
+        if let current = Activity.shared.current {
+            statusItem.button?.toolTip = current.label + "…"
+            guard !busy, busyStart == nil else { return }
+            let start = DispatchWorkItem { [weak self] in
+                self?.busyStart = nil
+                guard Activity.shared.current != nil else { return }
+                self?.startBusy()
+            }
+            busyStart = start
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: start)
+        } else {
+            statusItem.button?.toolTip = nil
+            busyStart?.cancel()
+            busyStart = nil
+            stopBusy()
+        }
+    }
+
+    private func startBusy() {
+        stopLanding()
+        guard !reduceMotion else {
+            statusItem.button?.image = Self.busyStill
+            return
+        }
+        var frame = 0
+        busyTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 20, repeats: true) { [weak self] _ in
+            frame = (frame + 1) % Self.bobFrames.count
+            self?.statusItem.button?.image = Self.bobFrames[frame]
+        }
+        RunLoop.main.add(busyTimer!, forMode: .common)  // keep moving while the menu is open
+    }
+
+    private func stopBusy() {
+        busyTimer?.invalidate()
+        busyTimer = nil
+        if landingTimer == nil { statusItem.button?.image = Self.glyph }
+    }
+
+    /// One touch-down per burst: a batch of filings plays it once.
+    private func landed() {
+        guard !reduceMotion, !busy, landingTimer == nil, Date().timeIntervalSince(lastLanding) > 1.5 else { return }
+        lastLanding = Date()
+        var frame = 0
+        landingTimer = Timer.scheduledTimer(withTimeInterval: 0.4 / Double(Self.dropFrames.count), repeats: true) { [weak self] t in
+            guard let self else { return t.invalidate() }
+            guard frame < Self.dropFrames.count else { return self.stopLanding() }
+            self.statusItem.button?.image = Self.dropFrames[frame]
+            frame += 1
+        }
+        RunLoop.main.add(landingTimer!, forMode: .common)
+    }
+
+    private func stopLanding() {
+        landingTimer?.invalidate()
+        landingTimer = nil
+        if busyTimer == nil, statusItem.button?.image !== Self.busyStill { statusItem.button?.image = Self.glyph }
+    }
 
     func refreshBadge() {
         let n = engine.ledger.count(status: "proposed")
@@ -93,6 +177,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }()
         let folders = e.config.roots.map { $0.name.capitalized }.joined(separator: ", ")
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        if let t = Activity.shared.current {
+            let secs = Int(Date().timeIntervalSince(t.started))
+            let more = Activity.shared.tasks.count - 1
+            menu.addItem(ActionItem(t.label + "…", symbol: "hourglass")
+                .detail((secs < 60 ? "\(secs)s" : "\(secs / 60) min") + (more > 0 ? " · and \(more) more" : "")))
+            menu.addItem(.separator())
+        }
         menu.addItem(ActionItem(modeInfo.0, symbol: modeInfo.1)
             .detail("Watching \(folders)" + (version.map { " · Landfall \($0)" } ?? "")))
 

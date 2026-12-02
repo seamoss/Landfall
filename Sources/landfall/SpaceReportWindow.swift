@@ -45,6 +45,7 @@ final class SpaceReportModel: ObservableObject {
         let roots = roots
         let neverTouch = engine.config.neverTouch
         Log.info("space report: measuring \(roots.map { Paths.pretty($0.path) }.joined(separator: ", "))")
+        let busy = Activity.shared.begin("Measuring \(roots.map { Paths.pretty($0.path) }.joined(separator: ", "))")
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let all = Space.scan(roots, neverTouch: neverTouch) { hit in
                 guard hit.bytes > 1 << 20 else { return }
@@ -55,6 +56,7 @@ final class SpaceReportModel: ObservableObject {
                 Log.info("space report: \(all.count) folders measured in \(Int(Date().timeIntervalSince(now)))s")
                 self.hits = all
                 self.phase = .done(at: Date())
+                Activity.shared.end(busy)
                 self.selectIdle()
                 self.onFinished?(all, asked)
             }
