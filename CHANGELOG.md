@@ -5,6 +5,8 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-01
+
 ### Added
 - A [privacy policy](PRIVACY.md).
 
