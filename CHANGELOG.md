@@ -5,6 +5,8 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-01
+
 ### Changed
 - Stacked toasts have twice the space between them (20pt instead of 10).
 - Ask Landfall's request field is locked while a plan is showing (New Request unlocks it), so the plan always matches the request, and it no longer offers autocorrect or Writing Tools.
