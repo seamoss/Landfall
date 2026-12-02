@@ -6,6 +6,21 @@
     <description>Landfall updates</description>
     <language>en</language>
     <item>
+      <title>Landfall 0.7.6</title>
+      <pubDate>Wed, 02 Dec 2026 01:09:51 -0000</pubDate>
+      <sparkle:version>202612011709</sparkle:version>
+      <sparkle:shortVersionString>0.7.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.7.6</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><b>The menu bar shows when Landfall is working.</b> While something long runs (a Space Report, Organize Desktop or Ask Landfall applying a batch, Ask Landfall planning, Smart Filing, search indexing), the arrow bobs above the shoreline, and the menu&#x27;s first line says what it&#x27;s doing. When a file is filed, the arrow drops onto the shoreline once; a batch plays it once. Quick work never flickers (it starts after a second), and with Reduce Motion on, nothing moves: the arrow just fades while working.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.7.6/Landfall-0.7.6.dmg" type="application/octet-stream" sparkle:edSignature="y+aUvr+7koED3R+GWlN67GKOADv93R42S9Qcx3F2RG/l6Co9cy6AF1rfuApaEyQ++EqqhKlvRYJjcL+RpFd3DQ==" length="5438861"/>
+    </item>
+    <item>
       <title>Landfall 0.7.5</title>
       <pubDate>Wed, 02 Dec 2026 00:44:10 -0000</pubDate>
       <sparkle:version>202612011643</sparkle:version>
