@@ -13,6 +13,14 @@ Items marked **Owner** are decisions or attestations only the account holder can
 
 Signing and upload use the App Store Connect API key in `.appstore/` (git-ignored): `AuthKey_<id>.p8`, plus its issuer ID in `.appstore/issuer` (one line) or `ASC_ISSUER`. No keychain certificate or Xcode sign-in is needed. Without a key, the account signed in to Xcode is used. The build number is the date and time (`yyyyMMddHHmm`), so every upload is higher than the last; the version is `VERSION`.
 
+Once a build has processed, point the version being prepared at it from the command line (same key):
+
+```bash
+swift scripts/asc.swift wait 202612011644          # until Apple has processed the build
+swift scripts/asc.swift attach 0.7.5 202612011644  # set the version and attach that build
+swift scripts/asc.swift show                       # read back the version, state, build and release type
+```
+
 ## App Information
 
 | Field | Value |
@@ -44,7 +52,7 @@ Decided 2026-12-01: declare it (the conservative reading), even though both feat
 
 ## Version: product page
 
-The first store version is 0.7.4, the same build as the GitHub release.
+The first store version is 0.7.5, the same build as the GitHub release.
 
 **Promotional text** (170 max):
 
