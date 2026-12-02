@@ -445,6 +445,8 @@ final class Toaster {
     private var flushScheduled = false
     var onSummaryClick: (() -> Void)?
     static let maxVisible = 4
+    /// Space between stacked toasts.
+    static let gap: CGFloat = 20
 
     init(engine: Engine) { self.engine = engine }
 
@@ -490,7 +492,7 @@ final class Toaster {
     private func origin(for index: Int, height: CGFloat) -> NSPoint {
         let screen = screenFrame
         var y = screen.maxY - 16
-        for t in toasts.prefix(index) { y -= t.height + 10 }
+        for t in toasts.prefix(index) { y -= t.height + Self.gap }
         let w = index < toasts.count ? toasts[index].panel.frame.width : Toast.width
         return NSPoint(x: (screen.midX - w / 2).rounded(), y: max(screen.minY + 12, y - height))
     }
