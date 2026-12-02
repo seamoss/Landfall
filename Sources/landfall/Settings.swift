@@ -123,7 +123,8 @@ final class SettingsModel: ObservableObject {
         alert.informativeText = """
         Smart Filing asks Claude, Anthropic's AI, where each file it reads belongs. For each file it sends: \
         the name, type, size and download site; up to \(config.ai.excerptChars.formatted()) characters of its text; \
-        your folder names; and your client names and aliases.
+        the title of the meeting you were in when it arrived, if any; your folder names; and your client names, \
+        aliases and web domains.
 
         Never sent: credentials or anything that looks like a secret, résumés and contact cards, and people's names \
         from your client list. Requests use your own API key, under your Anthropic account and its data policies. \

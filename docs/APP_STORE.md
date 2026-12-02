@@ -32,13 +32,13 @@ Signing and upload use the App Store Connect API key in `.appstore/` (git-ignore
 
 ## App Privacy
 
-**Owner:** a privacy policy URL is required, and Landfall doesn't have one yet. It needs to say: everything stays on the Mac (the ledger, config and logs live in the app's container); nothing is sent to Heavystack; Smart Filing, only when turned on, sends the excerpt described below to Anthropic with the person's own API key.
+Privacy policy URL: <https://github.com/seamoss/Landfall/blob/main/PRIVACY.md> ([PRIVACY.md](../PRIVACY.md)). The answers below match it.
 
 Suggested answers. Landfall has no server, no analytics and no ads, and doesn't track.
 
 | Data type | Collected for | Linked to the user | Tracking |
 |---|---|---|---|
-| User content: other user content | App functionality: Smart Filing, when turned on, sends part of a file's text, its name, type, size and download site, and your folder and client names to Anthropic to choose a folder; Ask Landfall, when used, sends your request and a list of file names, kinds, sizes, dates and folders | No | No |
+| User content: other user content | App functionality: Smart Filing, when turned on, sends part of a file's text, its name, type, size and download site, the title of the meeting it arrived during, and your folder and client names to Anthropic to choose a folder; Ask Landfall, when used, sends your request and a list of file names, kinds, sizes, dates and folders | No | No |
 
 **Owner:** the conservative reading above declares Smart Filing even though it's off by default and goes to the person's own Anthropic account. The alternative is "Data not collected", on the grounds that Heavystack never receives anything. Pick one, then press **Publish** on the App Privacy page: publishing attests that the answers are accurate.
 

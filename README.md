@@ -6,7 +6,7 @@ Landfall watches **Downloads**, **Desktop** and **Documents**, works out what ea
 
 A native macOS menu bar app and command-line tool. macOS 14+, designed for macOS 26. No dependencies.
 
-[Install](#install) · [How it works](#how-it-works) · [Toasts](#toasts) · [Smart Filing](#smart-filing) · [Ask Landfall](#ask-landfall) · [Organize Desktop](#organize-desktop) · [The menu and Settings](#the-menu-and-settings) · [Command line](#command-line) · [Configuration](#configuration) · [Development](#development) · [Releasing](#releasing) · [Decisions](docs/adr/README.md) · [Changelog](CHANGELOG.md)
+[Install](#install) · [How it works](#how-it-works) · [Toasts](#toasts) · [Smart Filing](#smart-filing) · [Ask Landfall](#ask-landfall) · [Organize Desktop](#organize-desktop) · [The menu and Settings](#the-menu-and-settings) · [Command line](#command-line) · [Configuration](#configuration) · [Development](#development) · [Releasing](#releasing) · [Decisions](docs/adr/README.md) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
 ## Install
 
@@ -103,7 +103,7 @@ Settings › Smart Filing:
 - **API key** (kept in your login keychain) and **model**: Claude Haiku 5.5 (default — fastest, lowest cost), Sonnet 5.5 or Opus 5.5. A counter shows how many files it read this month.
 - **When to use it:** only files Landfall isn't sure about, or every document with readable text. Your rules and the safety rules always come first.
 - **Let Smart Filing file on its own:** off, its picks are suggestions; on, confident picks file like any other decision.
-- **Privacy:** choose how much text is sent (1,500 / 4,000 / 8,000 characters). Also sent: file name, type, size, download site, your folder names, client names and aliases. **Never sent:** credentials or anything that looks like a secret, résumés and contact cards, people's names from your client list. **Try on a File…** shows the exact text before anything is sent.
+- **Privacy:** choose how much text is sent (1,500 / 4,000 / 8,000 characters). Also sent: file name, type, size, download site, the title of the meeting it arrived during, your folder names, client names and aliases. **Never sent:** credentials or anything that looks like a secret, résumés and contact cards, people's names from your client list. **Try on a File…** shows the exact text before anything is sent.
 - **Clients & Projects:** the names, aliases, people, sites and meetings that both Smart Filing and the built-in rules use.
 
 ## Ask Landfall

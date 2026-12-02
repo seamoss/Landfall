@@ -16,7 +16,7 @@
 	<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 	<key>NSHumanReadableCopyright</key><string>© 2026 Heavystack</string>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
-	<key>NSCalendarsFullAccessUsageDescription</key><string>Landfall uses the meeting you're in when a file arrives to work out which client it belongs to. Nothing leaves your Mac.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key><string>Landfall uses the meeting you're in when a file arrives to work out which client it belongs to. Events are read on your Mac; only a meeting's title is sent, with Smart Filing, if you turn it on.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

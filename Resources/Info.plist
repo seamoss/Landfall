@@ -19,7 +19,7 @@
 	<key>NSDesktopFolderUsageDescription</key><string>Landfall watches your Desktop and files what lands there.</string>
 	<key>NSDocumentsFolderUsageDescription</key><string>Landfall files items into your Documents library and tidies loose files there.</string>
 	<key>NSDownloadsFolderUsageDescription</key><string>Landfall watches Downloads and files what you download.</string>
-	<key>NSCalendarsFullAccessUsageDescription</key><string>Landfall uses the meeting you're in when a file arrives to work out which client it belongs to. Nothing leaves your Mac.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key><string>Landfall uses the meeting you're in when a file arrives to work out which client it belongs to. Events are read on your Mac; only a meeting's title is sent, with Smart Filing, if you turn it on.</string>
 	<key>NSAppleEventsUsageDescription</key><string>Landfall opens Terminal to run a script only when you click Run in Terminal.</string>
 	<!-- Sparkle: signed updates from the public GitHub repo. -->
 	<key>SUFeedURL</key><string>https://raw.githubusercontent.com/seamoss/Landfall/main/appcast.xml</string>

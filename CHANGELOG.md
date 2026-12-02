@@ -5,6 +5,12 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Added
+- A [privacy policy](PRIVACY.md).
+
+### Fixed
+- Smart Filing's consent and the Calendar permission text now say that a meeting's title is sent with Smart Filing, when it's on. They said nothing left your Mac.
+
 ## [0.7.3] - 2026-12-01
 
 ### Added
