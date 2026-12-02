@@ -124,6 +124,17 @@ case "show":
         print("\(a["versionString"] ?? "?")  \(a["appStoreState"] ?? "?")  build \(bid.flatMap { builds[$0["id"] as? String ?? ""] } ?? "none")  release \(a["releaseType"] ?? "?")")
     }
 
+case "review-details":
+    // Which App Review contact fields are filled in (names of the empty ones only; values aren't printed).
+    let versions = call("GET", "/v1/apps/\(appID)/appStoreVersions?filter[platform]=MAC_OS&filter[appStoreState]=PREPARE_FOR_SUBMISSION&limit=1")["data"] as? [[String: Any]] ?? []
+    guard let vid = versions.first?["id"] as? String else { fail("no macOS version being prepared") }
+    let d = call("GET", "/v1/appStoreVersions/\(vid)/appStoreReviewDetail")["data"] as? [String: Any]
+    let a = d?["attributes"] as? [String: Any] ?? [:]
+    let fields = ["contactFirstName", "contactLastName", "contactPhone", "contactEmail"]
+    let empty = fields.filter { (a[$0] as? String ?? "").isEmpty }
+    print(empty.isEmpty ? "contact details: all filled" : "contact details missing: " + empty.joined(separator: ", "))
+    print("sign-in required: \(a["demoAccountRequired"] as? Bool ?? false)")
+
 default:
-    fail("usage: swift scripts/asc.swift build|wait|show|attach …")
+    fail("usage: swift scripts/asc.swift build|wait|show|attach|review-details …")
 }
