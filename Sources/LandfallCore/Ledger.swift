@@ -74,7 +74,8 @@ public final class Ledger {
 
     public init(path: URL) throws {
         try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
-        guard sqlite3_open(path.path, &db) == SQLITE_OK else {
+        // Serialized: one connection shared by the app, so a stray off-main call waits its turn instead of crashing.
+        guard sqlite3_open_v2(path.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK else {
             throw LandfallError.db("Couldn't open ledger at \(path.path)")
         }
         sqlite3_busy_timeout(db, 5000)

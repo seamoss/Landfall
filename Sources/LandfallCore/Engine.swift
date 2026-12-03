@@ -454,6 +454,8 @@ public final class Engine: ClassifierContext {
 
     /// Ask Claude for this item's home; nil if it can't help. The answer is kept for the toast and for filing.
     @discardableResult
+    /// Main actor: the ledger and these dictionaries are main-thread only; just the network call leaves it.
+    @MainActor
     public func smartFile(_ id: Int64, facts: ItemFacts? = nil, rulesDecision: Decision? = nil) async -> Decision? {
         if let cached = smartDecisions[id] { return cached }
         guard let it = ledger.item(id), fileExists(it.path) else { return nil }
@@ -489,7 +491,8 @@ public final class Engine: ClassifierContext {
     }
 
     /// Ask Claude where something belongs; the answer becomes a proposal you approve.
-    @discardableResult
+    /// Main actor, like smartFile: the ledger is read and written here, around the network call.
+    @MainActor @discardableResult
     public func askAI(_ id: Int64) async throws -> Decision {
         guard let it = ledger.item(id), fileExists(it.path) else { throw LandfallError.action("#\(id) isn't where Landfall last saw it") }
         guard var f = Inspector.full(URL(fileURLWithPath: it.path)) else { throw LandfallError.action("can't read \(it.name)") }
@@ -497,14 +500,12 @@ public final class Engine: ClassifierContext {
         var d = try await AIAdvisor.suggest(f, decision: it.decision, config: config)
         if let root = locate(it.path)?.root { d = classifier.localize(d, f, root) }
         countSmartCall()
-        await MainActor.run {
-            ledger.update(id, ["status": "proposed", "decision": d.json])
-            ledger.addEvent(id, "proposed", src: it.path, dst: d.target(for: it.name), rule: d.rule,
-                            confidence: d.confidence, reason: d.reason)
-            Log.info("ai: \(it.name) → \(d.destination ?? "?") (\(d.confidence))")
-            if let fresh = ledger.item(id) { onAISuggestion?(fresh) }
-            onChange?()
-        }
+        ledger.update(id, ["status": "proposed", "decision": d.json])
+        ledger.addEvent(id, "proposed", src: it.path, dst: d.target(for: it.name), rule: d.rule,
+                        confidence: d.confidence, reason: d.reason)
+        Log.info("ai: \(it.name) → \(d.destination ?? "?") (\(d.confidence))")
+        if let fresh = ledger.item(id) { onAISuggestion?(fresh) }
+        onChange?()
         return d
     }
 

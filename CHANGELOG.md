@@ -5,6 +5,9 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Fixed
+- **Smart File no longer crashes Landfall.** Smart Filing finished its work off the main thread and could read the history database while the menu was using it; it now stays on the main thread except for the wait for Claude, and the database connection is serialized as a safeguard.
+
 ## [0.7.6] - 2026-12-01
 
 ### Added
