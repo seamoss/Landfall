@@ -3,6 +3,9 @@
 //   swift scripts/asc.swift build <build-number>            processing state of an uploaded build
 //   swift scripts/asc.swift wait <build-number>             wait (up to 60 min) until it has processed
 //   swift scripts/asc.swift show                            the macOS version being prepared and its build
+//   swift scripts/asc.swift submissions                     review submissions and their states
+//   swift scripts/asc.swift withdraw                        take the version out of the review queue
+//   swift scripts/asc.swift submit                          submit the version being prepared for review
 //   swift scripts/asc.swift attach <version> <build-number> set the version being prepared to <version>
 //                                                           and attach that build
 //
@@ -135,6 +138,36 @@ case "review-details":
     print(empty.isEmpty ? "contact details: all filled" : "contact details missing: " + empty.joined(separator: ", "))
     print("sign-in required: \(a["demoAccountRequired"] as? Bool ?? false)")
 
+case "submissions":
+    // Review submissions for macOS and their states.
+    let r = call("GET", "/v1/reviewSubmissions?filter[app]=\(appID)&filter[platform]=MAC_OS&limit=10")
+    for s in r["data"] as? [[String: Any]] ?? [] {
+        let a = s["attributes"] as? [String: Any] ?? [:]
+        print("\(s["id"] ?? "?")  \(a["state"] ?? "?")  submitted \(a["submittedDate"] ?? "-")")
+    }
+
+case "withdraw":
+    // Take the version out of the review queue (it becomes editable again; resubmit with `submit`).
+    let r = call("GET", "/v1/reviewSubmissions?filter[app]=\(appID)&filter[platform]=MAC_OS&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES&limit=5")
+    guard let s = (r["data"] as? [[String: Any]])?.first, let sid = s["id"] as? String else { fail("nothing in review to withdraw") }
+    _ = call("PATCH", "/v1/reviewSubmissions/\(sid)", ["data": ["type": "reviewSubmissions", "id": sid, "attributes": ["canceled": true]]])
+    print("withdrew review submission \(sid)")
+
+case "submit":
+    // Submit the macOS version being prepared for App Review.
+    let versions = call("GET", "/v1/apps/\(appID)/appStoreVersions?filter[platform]=MAC_OS&limit=10")["data"] as? [[String: Any]] ?? []
+    let editable: Set<String> = ["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"]
+    guard let v = versions.first(where: { editable.contains(($0["attributes"] as? [String: Any])?["appStoreState"] as? String ?? "") }),
+          let vid = v["id"] as? String else { fail("no macOS version ready to submit") }
+    let sub = call("POST", "/v1/reviewSubmissions", ["data": ["type": "reviewSubmissions", "attributes": ["platform": "MAC_OS"],
+        "relationships": ["app": ["data": ["type": "apps", "id": appID]]]]])
+    guard let sid = (sub["data"] as? [String: Any])?["id"] as? String else { fail("couldn't create a review submission") }
+    _ = call("POST", "/v1/reviewSubmissionItems", ["data": ["type": "reviewSubmissionItems", "relationships": [
+        "reviewSubmission": ["data": ["type": "reviewSubmissions", "id": sid]],
+        "appStoreVersion": ["data": ["type": "appStoreVersions", "id": vid]]]]])
+    _ = call("PATCH", "/v1/reviewSubmissions/\(sid)", ["data": ["type": "reviewSubmissions", "id": sid, "attributes": ["submitted": true]]])
+    print("submitted macOS \((v["attributes"] as? [String: Any])?["versionString"] ?? "?") for review (\(sid))")
+
 default:
-    fail("usage: swift scripts/asc.swift build|wait|show|attach|review-details …")
+    fail("usage: swift scripts/asc.swift build|wait|show|attach|review-details|submissions|withdraw|submit …")
 }
