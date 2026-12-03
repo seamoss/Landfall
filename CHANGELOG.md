@@ -5,6 +5,9 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Changed
+- **New app icon**, matching the family style: an orange block coming in to land in the one empty slot of an isometric grid.
+
 ## [0.7.7] - 2026-12-03
 
 ### Fixed

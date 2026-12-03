@@ -1,8 +1,9 @@
-// Renders the Landfall app icon: an arrow coming in to land on a shoreline.
+// Renders the Landfall app icon, in the family style (dark tile, isometric grid, one orange block):
+// a block coming in to land in the one empty slot of a 3×3 grid.
 //
 //   swift scripts/make-icon.swift flat <out.png> [size]   one flattened image (previews, README)
 //   swift scripts/make-icon.swift icon <Landfall.icon>     Icon Composer document for macOS 26+:
-//        full-bleed layers (sky, shore, arrow); the system adds the shape, shadow and Liquid Glass,
+//        full-bleed layers (ground, block) over a solid fill; the system adds the shape and shadow,
 //        and actool derives the flat icns for older macOS.
 import AppKit
 import CoreGraphics
@@ -14,12 +15,9 @@ func c(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
                                          CGFloat(hex & 0xff) / 255, a])!
 }
 
-func gradient(_ stops: [(UInt32, CGFloat)]) -> CGGradient {
-    CGGradient(colorsSpace: cs, colors: stops.map { c($0.0) } as CFArray, locations: stops.map(\.1))!
-}
-
 /// The design lives on a 1024 grid where the icon body spans 100…924.
 let body = CGRect(x: 100, y: 100, width: 824, height: 824)
+let background: UInt32 = 0x1C1C1E
 
 func canvas(_ size: CGFloat) -> CGContext {
     let ctx = CGContext(data: nil, width: Int(size), height: Int(size), bitsPerComponent: 8, bytesPerRow: 0, space: cs,
@@ -41,91 +39,70 @@ func save(_ ctx: CGContext, _ url: URL) {
     try! rep.representation(using: .png, properties: [:])!.write(to: url)
 }
 
-// MARK: - Layers
+// MARK: - Isometric geometry
 
-func drawSky(_ ctx: CGContext) {
-    ctx.drawLinearGradient(gradient([(0x0B2545, 0), (0x13497A, 0.45), (0x1F7FB8, 0.78), (0x45B4D9, 1)]),
-                           start: CGPoint(x: 0, y: body.minY), end: CGPoint(x: 0, y: body.maxY - 200),
-                           options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-    for (x, y, r) in [(250, 230, 5), (330, 175, 3.5), (720, 210, 4.5), (790, 300, 3), (640, 150, 3), (205, 345, 3)] as [(CGFloat, CGFloat, CGFloat)] {
-        ctx.setFillColor(c(0xFFFFFF, 0.55))
-        ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
-    }
+/// Plane coordinates (u to the front-right, v to the front-left), lifted by `z`, onto the 1024 grid.
+let center = CGPoint(x: 512, y: 615), k: CGFloat = 112
+func P(_ u: CGFloat, _ v: CGFloat, _ z: CGFloat = 0) -> CGPoint {
+    CGPoint(x: center.x + (u - v) * k, y: center.y + (u + v) * k * 0.5 - z)
 }
 
-func shoreline() -> CGMutablePath {
-    let p = CGMutablePath()
-    p.move(to: CGPoint(x: body.minX - 40, y: 762))
-    p.addCurve(to: CGPoint(x: body.maxX + 40, y: 734), control1: CGPoint(x: 340, y: 690), control2: CGPoint(x: 680, y: 690))
-    return p
+func poly(_ ctx: CGContext, _ pts: [CGPoint], _ color: CGColor) {
+    ctx.beginPath()
+    ctx.addLines(between: pts)
+    ctx.closePath()
+    ctx.setFillColor(color)
+    ctx.fillPath()
 }
 
-func drawShore(_ ctx: CGContext) {
-    func wave(_ y: CGFloat, amp: CGFloat, alpha: CGFloat) {
-        let p = CGMutablePath()
-        var x = body.minX - 60
-        p.move(to: CGPoint(x: x, y: y))
-        while x < body.maxX + 60 {
-            p.addQuadCurve(to: CGPoint(x: x + 70, y: y), control: CGPoint(x: x + 35, y: y - amp))
-            p.addQuadCurve(to: CGPoint(x: x + 140, y: y), control: CGPoint(x: x + 105, y: y + amp))
-            x += 140
+let thickness: CGFloat = 26, gap: CGFloat = 0.07
+
+func drawGround(_ ctx: CGContext) {
+    // Back to front, so nearer tiles overlap farther ones.
+    var cells: [(CGFloat, CGFloat)] = []
+    for i in -1...1 { for j in -1...1 { cells.append((CGFloat(i), CGFloat(j))) } }
+    cells.sort { $0.0 + $0.1 < $1.0 + $1.1 }
+    for (i, j) in cells {
+        let u0 = i - 0.5 + gap, u1 = i + 0.5 - gap, v0 = j - 0.5 + gap, v1 = j + 0.5 - gap
+        let back = P(u0, v0), right = P(u1, v0), front = P(u1, v1), left = P(u0, v1)
+        let down = { (p: CGPoint) in CGPoint(x: p.x, y: p.y + thickness) }
+        if i == 0 && j == 0 {
+            // The empty slot: a dark opening with its far walls showing.
+            poly(ctx, [back, right, front, left], c(0x0E0E10))
+            ctx.saveGState()
+            ctx.beginPath(); ctx.addLines(between: [back, right, front, left]); ctx.closePath(); ctx.clip()
+            poly(ctx, [back, right, down(right), down(back)], c(0x2E2E31))
+            poly(ctx, [back, left, down(left), down(back)], c(0x3A3A3D))
+            ctx.restoreGState()
+            continue
         }
-        ctx.addPath(p)
-        ctx.setStrokeColor(c(0xFFFFFF, alpha))
-        ctx.setLineWidth(10)
-        ctx.setLineCap(.round)
-        ctx.strokePath()
+        poly(ctx, [left, front, down(front), down(left)], c(0x343437))
+        poly(ctx, [front, right, down(right), down(front)], c(0x29292B))
+        poly(ctx, [back, right, front, left], c(0x5A5A5E))
     }
-    wave(640, amp: 14, alpha: 0.22)
-    wave(690, amp: 12, alpha: 0.35)
+}
 
-    let land = shoreline()
-    land.addLine(to: CGPoint(x: body.maxX + 40, y: body.maxY + 40))
-    land.addLine(to: CGPoint(x: body.minX - 40, y: body.maxY + 40))
-    land.closeSubpath()
+let blockLift: CGFloat = 125, blockHeight: CGFloat = 150, half: CGFloat = 0.42
+
+func drawBlock(_ ctx: CGContext) {
+    let z0 = blockLift, z1 = blockLift + blockHeight
+    let (u0, u1, v0, v1) = (-half, half, -half, half)
+    // A warm glow in the slot below: where it lands.
     ctx.saveGState()
-    ctx.addPath(land)
-    ctx.clip()
-    ctx.drawLinearGradient(gradient([(0xF6DDA8, 0), (0xEABF77, 0.55), (0xD49A4E, 1)]),
-                           start: CGPoint(x: 0, y: 690), end: CGPoint(x: 0, y: body.maxY), options: [.drawsAfterEndLocation])
+    let (g0, g1) = (-0.5 + gap, 0.5 - gap)
+    ctx.beginPath(); ctx.addLines(between: [P(g0, g0), P(g1, g0), P(g1, g1), P(g0, g1)]); ctx.closePath(); ctx.clip()
+    let s = P(0.1, 0.1)
+    ctx.setFillColor(c(0xFF8A1A, 0.28))
+    ctx.fillEllipse(in: CGRect(x: s.x - 70, y: s.y - 26, width: 140, height: 52))
     ctx.restoreGState()
-    ctx.addPath(shoreline())
-    ctx.setStrokeColor(c(0xFFF4DC, 0.9))
-    ctx.setLineWidth(9)
-    ctx.strokePath()
-    // Where the arrow touches down.
-    ctx.setFillColor(c(0xFFF4DC, 0.35))
-    ctx.fillEllipse(in: CGRect(x: 392, y: 690, width: 240, height: 44))
-}
-
-func arrowPath() -> (CGPath, CGPath) {
-    let cx: CGFloat = 512, shaftW: CGFloat = 112, headW: CGFloat = 300, top: CGFloat = 230, neck: CGFloat = 500, tip: CGFloat = 708
-    let p = CGMutablePath()
-    p.move(to: CGPoint(x: cx - shaftW / 2, y: top))
-    p.addLine(to: CGPoint(x: cx + shaftW / 2, y: top))
-    p.addLine(to: CGPoint(x: cx + shaftW / 2, y: neck))
-    p.addLine(to: CGPoint(x: cx + headW / 2, y: neck))
-    p.addLine(to: CGPoint(x: cx, y: tip))
-    p.addLine(to: CGPoint(x: cx - headW / 2, y: neck))
-    p.addLine(to: CGPoint(x: cx - shaftW / 2, y: neck))
-    p.closeSubpath()
-    return (p, p.copy(strokingWithWidth: 34, lineCap: .round, lineJoin: .round, miterLimit: 10))
-}
-
-func drawArrow(_ ctx: CGContext, shaded: Bool) {
-    let (arrow, rounded) = arrowPath()
-    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-    ctx.setFillColor(c(0xFFFFFF))
-    ctx.addPath(arrow)
-    ctx.fillPath()
-    ctx.addPath(rounded)
-    ctx.fillPath()
-    if shaded {
-        ctx.setBlendMode(.sourceAtop)
-        ctx.setFillColor(c(0xD3E4F2, 0.8))
-        ctx.fill(CGRect(x: 512, y: 150, width: 260, height: 620))
-    }
-    ctx.endTransparencyLayer()
+    poly(ctx, [P(u0, v1, z1), P(u1, v1, z1), P(u1, v1, z0), P(u0, v1, z0)], c(0xFF8A1A))   // front-left face
+    poly(ctx, [P(u1, v1, z1), P(u1, v0, z1), P(u1, v0, z0), P(u1, v1, z0)], c(0xE06F05))   // front-right face
+    poly(ctx, [P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], c(0xFFFFFF))   // top
+    // The glyph on top: an arrow pointing to the front corner — the way it's headed, down into the grid.
+    let a: [(CGFloat, CGFloat)] = [(-0.065, -0.24), (0.065, -0.24), (0.065, 0.0), (0.17, 0.0), (0, 0.22), (-0.17, 0.0), (-0.065, 0.0)]
+    // In plane terms "toward the viewer" is +u+v; rotate the arrow (drawn along +y) by 45°.
+    let r = { (x: CGFloat, y: CGFloat) in P((y + x) / 1.414 * 1.25, (y - x) / 1.414 * 1.25, z1) }
+    poly(ctx, a.map { r($0.0, $0.1) }, c(background))
 }
 
 // MARK: - Outputs
@@ -138,29 +115,24 @@ if mode == "icon" {
     let assets = doc.appendingPathComponent("Assets")
     try? FileManager.default.removeItem(at: doc)
     try! FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
-    for (name, draw) in [("sky", { drawSky($0) }), ("shore", { drawShore($0) }), ("arrow", { drawArrow($0, shaded: false) })]
-        as [(String, (CGContext) -> Void)] {
+    for (name, draw) in [("ground", { drawGround($0) }), ("block", { drawBlock($0) })] as [(String, (CGContext) -> Void)] {
         let ctx = canvas(1024)
         fullBleed(ctx, 1024)
         draw(ctx)
         save(ctx, assets.appendingPathComponent("\(name).png"))
     }
-    // Front to back. The arrow is the glass layer; the scene stays opaque.
+    // Front to back, over the solid fill.
     let json = """
     {
-      "fill" : { "solid" : "display-p3:0.04314,0.14510,0.27059,1.00000" },
+      "fill" : { "solid" : "display-p3:0.10980,0.10980,0.11765,1.00000" },
       "groups" : [
         {
-          "layers" : [ { "glass" : true, "image-name" : "arrow.png", "name" : "arrow" } ],
-          "shadow" : { "kind" : "layer-color", "opacity" : 0.5 },
-          "translucency" : { "enabled" : true, "value" : 0.25 }
+          "layers" : [ { "glass" : false, "image-name" : "block.png", "name" : "block" } ],
+          "shadow" : { "kind" : "neutral", "opacity" : 0.5 }
         },
         {
-          "layers" : [ { "glass" : false, "image-name" : "shore.png", "name" : "shore" } ],
+          "layers" : [ { "glass" : false, "image-name" : "ground.png", "name" : "ground" } ],
           "shadow" : { "kind" : "neutral", "opacity" : 0.3 }
-        },
-        {
-          "layers" : [ { "glass" : false, "image-name" : "sky.png", "name" : "sky" } ]
         }
       ],
       "supported-platforms" : { "squares" : "shared" }
@@ -177,21 +149,15 @@ if mode == "icon" {
     ctx.saveGState()
     ctx.setShadow(offset: CGSize(width: 0, height: 10), blur: 28, color: c(0x000000, 0.35))
     ctx.addPath(squircle)
-    ctx.setFillColor(c(0x0B2545))
+    ctx.setFillColor(c(background))
     ctx.fillPath()
     ctx.restoreGState()
     ctx.saveGState()
     ctx.addPath(squircle)
     ctx.clip()
-    drawSky(ctx)
-    drawShore(ctx)
-    ctx.setShadow(offset: CGSize(width: 0, height: 14), blur: 26, color: c(0x061A33, 0.55))
-    drawArrow(ctx, shaded: true)
+    drawGround(ctx)
+    drawBlock(ctx)
     ctx.restoreGState()
-    ctx.addPath(squircle)
-    ctx.setStrokeColor(c(0xFFFFFF, 0.12))
-    ctx.setLineWidth(2)
-    ctx.strokePath()
     save(ctx, out)
     print("wrote \(out.path) (\(Int(S))px)")
 }
