@@ -6,6 +6,21 @@
     <description>Landfall updates</description>
     <language>en</language>
     <item>
+      <title>Landfall 0.7.8</title>
+      <pubDate>Thu, 03 Dec 2026 20:59:01 -0000</pubDate>
+      <sparkle:version>202612031258</sparkle:version>
+      <sparkle:shortVersionString>0.7.8</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.7.8</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>Changed</h3>
+<ul>
+<li><b>New app icon</b>, matching the family style: an orange block coming in to land in the one empty slot of an isometric grid.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.7.8/Landfall-0.7.8.dmg" type="application/octet-stream" sparkle:edSignature="YWm+dHosZLUXrflJSffsmI6OrGHL3/egWiNBtuJpsEJikieogqQWbZXnW3jibw0q9ZeZAk6ciG4iVV8yU5DGAA==" length="5395658"/>
+    </item>
+    <item>
       <title>Landfall 0.7.7</title>
       <pubDate>Thu, 03 Dec 2026 18:14:03 -0000</pubDate>
       <sparkle:version>202612031013</sparkle:version>
