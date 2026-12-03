@@ -6,6 +6,21 @@
     <description>Landfall updates</description>
     <language>en</language>
     <item>
+      <title>Landfall 0.7.7</title>
+      <pubDate>Thu, 03 Dec 2026 18:14:03 -0000</pubDate>
+      <sparkle:version>202612031013</sparkle:version>
+      <sparkle:shortVersionString>0.7.7</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.7.7</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>Fixed</h3>
+<ul>
+<li><b>Smart File no longer crashes Landfall.</b> Smart Filing finished its work off the main thread and could read the history database while the menu was using it; it now stays on the main thread except for the wait for Claude, and the database connection is serialized as a safeguard.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.7.7/Landfall-0.7.7.dmg" type="application/octet-stream" sparkle:edSignature="rmKGcYOdNoGBdbZmt5dGhVP3eqcw7Fo7Wkasa9UHaLBa18rOWmfFMjgkt7KXrmDuIgvgG2TcMAW/5aSply2JCw==" length="5439035"/>
+    </item>
+    <item>
       <title>Landfall 0.7.6</title>
       <pubDate>Wed, 02 Dec 2026 01:09:51 -0000</pubDate>
       <sparkle:version>202612011709</sparkle:version>
