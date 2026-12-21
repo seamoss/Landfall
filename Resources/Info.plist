@@ -16,9 +16,9 @@
 	<key>LSUIElement</key><true/>
 	<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 	<key>NSHumanReadableCopyright</key><string>© 2026 Heavystack</string>
-	<key>NSDesktopFolderUsageDescription</key><string>Landfall watches your Desktop and files what lands there.</string>
-	<key>NSDocumentsFolderUsageDescription</key><string>Landfall files items into your Documents library and tidies loose files there.</string>
-	<key>NSDownloadsFolderUsageDescription</key><string>Landfall watches Downloads and files what you download.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Landfall watches your Desktop and files new items into dated folders so it stays tidy. For example, a screenshot you take today moves into a folder named for today's date on your Desktop, and you can undo the move from the menu bar.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Landfall files items into your Documents library and tidies loose files there. For example, a signed contract from Downloads goes to Documents › Clients › the client's folder, and every move is recorded so you can undo it.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Landfall watches your Downloads folder and moves each new file to where it belongs, so downloads don't pile up. For example, when you download an invoice PDF, Landfall moves it to Documents › Finance › Invoices and records the move so you can undo it. Files are read on your Mac to decide where they go.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key><string>Landfall uses the meeting you're in when a file arrives to work out which client it belongs to. Events are read on your Mac; only a meeting's title is sent, with Smart Filing, if you turn it on.</string>
 	<key>NSAppleEventsUsageDescription</key><string>Landfall opens Terminal to run a script only when you click Run in Terminal.</string>
 	<!-- Sparkle: signed updates from the public GitHub repo. -->

@@ -5,6 +5,9 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Changed
+- The Downloads, Desktop and Documents permission prompts explain what Landfall does with each folder, with an example.
+
 ## [0.7.8] - 2026-12-03
 
 ### Changed
