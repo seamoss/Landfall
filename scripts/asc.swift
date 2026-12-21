@@ -3,6 +3,7 @@
 //   swift scripts/asc.swift build <build-number>            processing state of an uploaded build
 //   swift scripts/asc.swift wait <build-number>             wait (up to 60 min) until it has processed
 //   swift scripts/asc.swift show                            the macOS version being prepared and its build
+//   swift scripts/asc.swift icon <build-number> <out.png>   the icon Apple extracted from a build
 //   swift scripts/asc.swift submissions                     review submissions and their states
 //   swift scripts/asc.swift withdraw                        take the version out of the review queue
 //   swift scripts/asc.swift submit                          submit the version being prepared for review
@@ -137,6 +138,17 @@ case "review-details":
     let empty = fields.filter { (a[$0] as? String ?? "").isEmpty }
     print(empty.isEmpty ? "contact details: all filled" : "contact details missing: " + empty.joined(separator: ", "))
     print("sign-in required: \(a["demoAccountRequired"] as? Bool ?? false)")
+
+case "icon":
+    // Download the app icon App Store Connect extracted from a build: icon <build-number> <out.png>
+    guard args.count == 3, let b = build(args[1]) else { fail("usage: icon <build-number> <out.png>") }
+    let a = (call("GET", "/v1/builds/\(b.id)")["data"] as? [String: Any])?["attributes"] as? [String: Any]
+    guard let t = a?["iconAssetToken"] as? [String: Any], let tmpl = t["templateUrl"] as? String else { fail("no icon on build \(args[1])") }
+    let url = URL(string: tmpl.replacingOccurrences(of: "{w}", with: "512").replacingOccurrences(of: "{h}", with: "512")
+        .replacingOccurrences(of: "{f}", with: "png"))!
+    guard let d = try? Data(contentsOf: url) else { fail("couldn't download the icon") }
+    try! d.write(to: URL(fileURLWithPath: args[2]))
+    print("\(b.version) (\(args[1])) icon → \(args[2])")
 
 case "submissions":
     // Review submissions for macOS and their states.
