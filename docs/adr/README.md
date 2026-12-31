@@ -17,3 +17,4 @@ New decisions get the next number (copy `template.md`); superseded records stay,
 | [0010](0010-mac-app-store-edition.md) | A sandboxed Mac App Store edition built from the same sources | Accepted |
 | [0011](0011-desktop-organizer.md) | An Organizer empties the Desktop's dated folders into the library or the Trash, by explicit choice | Accepted |
 | [0012](0012-ask-landfall.md) | Ask Landfall: a plain-language request becomes a plan of checked moves you review before applying | Accepted |
+| [0013](0013-file-with-landfall.md) | File with Landfall: a Finder right-click files what you picked, wherever it is | Accepted |

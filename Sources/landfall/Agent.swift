@@ -88,6 +88,7 @@ final class Agent: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         bar = MenuBarController(engine: engine)
         let toaster = Toaster(engine: engine)
         self.toaster = toaster
+        offerFinderService()
         let e = engine
 
         e.onSettled = { id, url, _ in

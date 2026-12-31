@@ -22,6 +22,7 @@ landfall — watches Downloads, Desktop and Documents and files what lands there
   landfall why <query|#id>             the full history and reasoning for one item
   landfall review                      proposals waiting for you
   landfall apply <#id…> | --all        carry out proposals
+  landfall file <path…> [--snapshot out.png]   file these into the library now, wherever they are (Finder's File with Landfall)
   landfall keep <#id>                  leave an item where it is
   landfall undo [<#id>]                reverse the last move/trash (of one item, or overall)
   landfall mode [shadow|review|auto]
@@ -518,6 +519,37 @@ case "apply":
             print("✓ #\(id) \(it.name) \(dim(it.status == "trashed" ? "→ Trash" : "→ " + Paths.pretty(it.path)))")
         } catch { print("✗ #\(id): \(error)") }
     }
+
+case "file":
+    let snapshot = option("--snapshot")
+    let dark = appearanceFlag()
+    let urls = args.map { URL(fileURLWithPath: Paths.expand($0)) }
+    if urls.isEmpty { die("usage: landfall file <path…>") }
+    let e = makeEngine()
+    Task { @MainActor in
+        var results: [(url: URL, result: FileRequestResult)] = []
+        var stuck = false
+        for u in urls {
+            let r = await e.fileRequested(u)
+            results.append((u, r))
+            switch r {
+            case .filed(let it): print("✓ #\(it.id) \(u.lastPathComponent) " + dim("→ " + Paths.pretty(it.path)))
+            case .alreadyThere(let place): print("· \(u.lastPathComponent) is already in \(place)")
+            case .suggestsTrash(let why): stuck = true; print("? \(u.lastPathComponent) looks like one for the Trash: \(why). Not moved.")
+            case .noHome(let why): stuck = true; print("? \(u.lastPathComponent) not moved: \(why)")
+            case .refused(let why): stuck = true; print("✗ \(u.lastPathComponent) not moved: \(why)")
+            }
+        }
+        if let snapshot {  // the cards Finder's menu item would show
+            for (i, m) in fileRequestToasts(results).enumerated() {
+                let out = (snapshot as NSString).deletingPathExtension + (i == 0 ? "" : "-\(i + 1)") + ".png"
+                do { try Toast.snapshot(m, to: URL(fileURLWithPath: out), dark: dark) } catch { die("\(error)") }
+                print("wrote \(out)")
+            }
+        }
+        exit(stuck ? 1 : 0)
+    }
+    RunLoop.main.run()
 
 case "keep":
     let e = makeEngine()

@@ -271,6 +271,8 @@ public struct FileAction: Equatable {
         case viewSource, runInTerminal, moveToApplications, openInstaller, mountImage
         case openPasswordManager, moveToSensitive, copyImage, openLink
         case importTo1Password, askAI, addRule, declineRule, dismiss, undoAll, cleanSpace, showReport
+        /// For things you picked in Finder (`ToastModel.paths`).
+        case chooseFolder, trashPicked
     }
 
     public var kind: Kind

@@ -10,6 +10,7 @@ public final class Engine: ClassifierContext {
     /// Landfall moved or trashed something on its own (auto mode).
     public var onAutoAction: ((Item) -> Void)?
     public var clock: () -> Date = Date.init
+    var home = Paths.home
     /// Paths that shouldn't announce themselves (e.g. a folder Landfall just unzipped).
     public var quiet: Set<String> = []
     /// Smart Filing answers for items still in flight, by item id.

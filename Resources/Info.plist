@@ -26,6 +26,17 @@
 	<key>SUPublicEDKey</key><string>ib6Fhwyn9Cs5cEufWE/FL5tlDzlFeG24881lwucUTEw=</string>
 	<key>SUEnableAutomaticChecks</key><true/>
 	<key>SUScheduledCheckInterval</key><integer>86400</integer>
+	<!-- Right-click in Finder › File with Landfall (FinderService.swift). -->
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key><dict><key>default</key><string>File with Landfall</string></dict>
+			<key>NSMessage</key><string>fileWithLandfall</string>
+			<key>NSPortName</key><string>Landfall</string>
+			<key>NSSendFileTypes</key><array><string>public.item</string></array>
+			<key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
+		</dict>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

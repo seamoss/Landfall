@@ -112,6 +112,12 @@ Settings › Smart Filing:
 
 Claude sees a list of what's in Downloads, on the Desktop and loose in Documents (names, kinds, sizes, dates, folders) and your library's folder names; never what's inside a file, never your Never Touch folders, never credentials or other private files. Landfall checks the plan before you see it and drops anything outside your library and watched folders. It uses your Smart Filing API key and asks once before the first request. `landfall ask "…" --dry-run` prints exactly what would be sent ([ADR 0012](docs/adr/0012-ask-landfall.md)).
 
+## File with Landfall
+
+Right-click files or folders in Finder and choose **File with Landfall** (it may be under *Services*). It works anywhere in your home folder, not only in the folders Landfall watches, and in any mode. Things go straight to their place in Documents, even from the Desktop, and a card shows where, with Undo. When there's no confident home the card offers **Choose Folder…**, and when the rules would trash something it asks first. Files inside projects and apps, hidden files, app data, folders already in Documents and your Never Touch folders are left alone, and the card says why ([ADR 0013](docs/adr/0013-file-with-landfall.md)).
+
+If it's missing from the menu, turn it on in System Settings › Keyboard › Keyboard Shortcuts › Services › Files and Folders.
+
 ## Organize Desktop
 
 The Desktop files into dated folders (`Desktop/2026-10-13/`) so things stay at hand while you use them. **Organize Desktop…** in the menu finishes the job: every item in those folders is listed by date with a suggestion: **file it into Documents for good** (the same rules, asked where it would go if the Desktop filed into the library), **Trash** (duplicates, opened installers, archives already unzipped), or **Leave**. Change any of them, or a whole day at once, then Apply. Things loose on the Desktop are listed too. Those, and folders from the last 7 days, start as Leave, since the Desktop is a working shelf. Dated folders left empty go to the Trash. Every move is an ordinary recorded event: **Undo All** reverses the batch, and `landfall why` explains any item ([ADR 0011](docs/adr/0011-desktop-organizer.md)).
@@ -148,6 +154,7 @@ landfall review                      # decisions waiting for you
 landfall rescan --kept               # look again at everything waiting, and suggest homes for kept items
 landfall never-touch add ~/Documents/Dev/Setl   # off-limits to Landfall, for anything
 landfall apply --all                 # accept them
+landfall file ~/Projects/invoice.pdf # file something now, wherever it is
 landfall undo                        # reverse the last move or trash
 landfall mode auto                   # shadow | review | auto
 landfall ai --held --dry-run         # what Smart Filing would send for unplaced items

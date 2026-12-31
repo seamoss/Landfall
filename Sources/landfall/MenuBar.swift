@@ -404,16 +404,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
         if !recent.isEmpty { sub.addItem(.separator()) }
         sub.addItem(ActionItem("Choose Folder…") { [weak self] in
-            let panel = NSOpenPanel()
-            panel.canChooseDirectories = true
-            panel.canChooseFiles = false
-            panel.canCreateDirectories = true
-            panel.prompt = "File Here"
-            panel.message = "Where should \(it.name) go?"
-            panel.directoryURL = self?.engine.config.libraryURL
-            NSApp.activate(ignoringOtherApps: true)
-            guard panel.runModal() == .OK, let url = panel.url else { return }
-            self?.fileManually(it, into: url.path)
+            guard let self, let dir = chooseFolder(for: it.name, engine: self.engine) else { return }
+            self.fileManually(it, into: dir)
         })
         mi.submenu = sub
         return mi

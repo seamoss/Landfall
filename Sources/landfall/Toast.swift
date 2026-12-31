@@ -120,6 +120,8 @@ enum Performer {
             var freed = 0
             for p in m.paths where (try? engine.guardNeverTouch(p)) != nil && (try? Mover.trash(URL(fileURLWithPath: p))) != nil { freed += 1 }
             return "Moved \(freed) folders to the Trash"
+        case .chooseFolder, .trashPicked:
+            break  // Toast.placePicked: the card turns into a receipt
         case .showReport:
             if let agent = Agent.shared { agent.showSpaceWindow() } else { run("/usr/bin/open", ["-t", url.path]) }
         }
@@ -352,6 +354,7 @@ final class Toast: NSObject {
             guard ok else { return }
         }
         if a.kind == .dismiss { return close() }
+        if a.kind == .chooseFolder || a.kind == .trashPicked { return placePicked(trash: a.kind == .trashPicked) }
         do {
             if a.kind == .fileNow, let id = model.itemId {
                 model.autoFile = false
@@ -379,13 +382,54 @@ final class Toast: NSObject {
         }
     }
 
+    /// Carry out your choice for things you picked in Finder; the card becomes their receipt.
+    private func placePicked(trash: Bool) {
+        var folder: String?
+        if !trash {
+            guard let dir = chooseFolder(for: model.name, engine: engine) else { return restart(seconds) }
+            folder = dir
+        }
+        var done: [Item] = []
+        var failed: [(path: String, why: String)] = []
+        for p in model.paths {
+            let url = URL(fileURLWithPath: p)
+            do {
+                done.append(try folder.map { try engine.fileRequested(url, into: $0) }
+                    ?? engine.trashRequested(url, reason: model.paths.count == 1 ? model.suggestion ?? "you chose the Trash" : "you chose the Trash"))
+            } catch {
+                Log.error("couldn't move \(url.lastPathComponent): \(error.localizedDescription)")
+                failed.append((p, "\(error)"))
+            }
+        }
+        guard let first = done.first else {
+            showStatus(failed.first?.why ?? "Nothing to move", error: true)
+            return restart(max(remaining, 6))
+        }
+        if done.count == 1, failed.isEmpty {
+            model.itemId = first.id
+            return becomeReceipt(first)
+        }
+        model.name = "\(done.count) items"
+        model.subtitle = (trash ? "Moved to Trash" : "Filed") + (failed.isEmpty ? "" : " · \(failed.count) couldn't be moved")
+        model.destinationLabel = trash ? "Trash" : folder.map { Paths.pretty($0) }
+        model.suggestion = nil
+        model.isReceipt = true
+        model.relatedIds = done.map(\.id)
+        model.actions = [FileAction(.undoAll, "Undo All")]
+        showStatus("")
+        build()
+        restart(6)
+        onResize?()
+    }
+
     // MARK: Snapshot
 
     static func symbol(for kind: FileAction.Kind) -> String? {
         switch kind {
         case .open, .openInEditor: return "arrow.up.forward.app"
         case .preview: return "eye"
-        case .reveal: return "folder"
+        case .reveal, .chooseFolder: return "folder"
+        case .trashPicked: return "trash"
         case .copyImage: return "doc.on.doc"
         case .keep: return "pin"
         case .fileNow, .moveToSensitive: return "tray.and.arrow.down"
@@ -422,6 +466,19 @@ final class Toast: NSObject {
         guard let png = rep.representation(using: .png, properties: [:]) else { throw LandfallError.action("encode failed") }
         try png.write(to: url)
     }
+}
+
+/// Ask for a folder to file into, starting in the library.
+func chooseFolder(for name: String, engine: Engine) -> String? {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.canCreateDirectories = true
+    panel.prompt = "File Here"
+    panel.message = "Where should \(name) go?"
+    panel.directoryURL = engine.config.libraryURL
+    NSApp.activate(ignoringOtherApps: true)
+    return panel.runModal() == .OK ? panel.url?.path : nil
 }
 
 /// Quick Look thumbnails, falling back to the Finder icon.
