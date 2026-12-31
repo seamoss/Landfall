@@ -173,6 +173,12 @@ public enum Trust {
         case .folder where !f.secretFiles.isEmpty, .archive where !f.secretFiles.isEmpty:
             t.level = .danger
             t.notes.append("has keys or credentials inside")
+        case .screenshot, .image:
+            t.level = .trusted
+            if let what = f.ocrText.flatMap(PrivateImage.find) {
+                t.level = .caution
+                t.notes.append("shows \(what)")
+            }
         default:
             t.level = .trusted
         }

@@ -148,7 +148,7 @@ extension Engine {
     /// Never Touch folders, so the returned work can run off the main thread.
     public func devCopies(of entries: [OrganizerEntry]) -> () -> [String: String] {
         let dev = URL(fileURLWithPath: classifier.dir(config.folders.dev))
-        let items = entries.filter { !$0.rule.hasPrefix("credential") }.map { URL(fileURLWithPath: $0.path) }
+        let items = entries.filter { !$0.rule.hasPrefix("credential") && $0.rule != "private-image" }.map { URL(fileURLWithPath: $0.path) }
         let off = config.neverTouch
         return { DevCopies.find(items, in: dev, neverTouch: off) }
     }

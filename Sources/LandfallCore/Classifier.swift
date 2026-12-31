@@ -121,6 +121,7 @@ public struct Classifier {
         let steps: [() -> Decision?] = [
             { credential(f) },
             { credentialFolder(f) },
+            { privateImage(f) },
             { userRule(f, root, transcript) },
             { duplicate(f) },
             { archiveTwin(f) },
@@ -205,6 +206,13 @@ public struct Classifier {
                           "\(f.isDir ? "folder" : "zip") of keys (\(shown)) — store them in 1Password, then trash it", flags: flags)
         }
         return hold(0.5, "credential-folder", "has keys or credentials inside (\(shown)) — move those out first", flags: flags)
+    }
+
+    /// A screenshot or photo of a card, an ID or a recovery key.
+    func privateImage(_ f: ItemFacts) -> Decision? {
+        guard !f.isDir, Self.imageExts.contains(f.ext), let what = f.ocrText.flatMap(PrivateImage.find) else { return nil }
+        return moveTo(config.folders.sensitive, 0.95, "private-image",
+                      "shows \(what) — save it in 1Password, then trash it", flags: ["alert", "sensitive", "noAI"])
     }
 
     func userRule(_ f: ItemFacts, _ root: RootConfig, _ t: Transcript?) -> Decision? {

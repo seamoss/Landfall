@@ -26,6 +26,7 @@ public enum AIAdvisor {
         if Classifier(config: .standard).credential(f) != nil || (f.textHead?.matches("-----BEGIN") ?? false) {
             return "looks like it contains secrets"
         }
+        if f.ocrText.flatMap(PrivateImage.find) != nil { return "looks private" }
         return nil
     }
 

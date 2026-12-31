@@ -45,7 +45,7 @@ Each folder's role, timing and destination are adjustable in Settings › Folder
 Checked in this order; the first match decides ([ADR 0004](docs/adr/0004-ordered-deterministic-rules.md)):
 
 1. **Ignored:** hidden files, partial downloads, anything tagged *Keep* in Finder, and your **Never Touch** folders: everything inside them is off-limits to all of Landfall, see below.
-2. **Credentials** — `.p12`, `.pem`, `.env`, `client_secret*.json`, private keys, API tokens, recovery codes → `_Sensitive`, with an alert and an offer to import into 1Password. A folder that's only keys goes there whole; a folder with keys among other things stays put, with an alert naming them. Zips are checked by the names inside. Code projects are left alone.
+2. **Credentials** — `.p12`, `.pem`, `.env`, `client_secret*.json`, private keys, API tokens, recovery codes → `_Sensitive`, with an alert and an offer to import into 1Password. A folder that's only keys goes there whole; a folder with keys among other things stays put, with an alert naming them. Zips are checked by the names inside. Code projects are left alone. Screenshots and photos that show a payment card, an ID, a Social Security number, a recovery key or backup codes go to `_Sensitive` too, recognized on your Mac, and stay out of search and Smart Filing.
 3. **Your rules.**
 4. **Duplicates** of files Landfall already tracks, and identical browser copies (`name (2).pdf`) → Trash.
 5. **Zips already unzipped** beside themselves → Trash. **Near-empty `Untitled` files** → Trash.

@@ -419,7 +419,7 @@ public final class Engine: ClassifierContext {
             items.compactMap { id, path, name in
                 guard var f = Inspector.full(URL(fileURLWithPath: path), hash: false), !f.isDir else { return nil }
                 if Classifier.imageExts.contains(f.ext) && f.ext != "svg" { f.ocrText = OCR.text(f.url) }
-                if Classifier(config: self.config).credential(f) != nil { return nil }
+                if Classifier(config: self.config).credential(f) != nil || f.ocrText.flatMap(PrivateImage.find) != nil { return nil }
                 let body = [f.title, f.textHead.map { String($0.prefix(16000)) }, f.ocrText].compactMap { $0 }.joined(separator: "\n")
                 return (id, name, body)
             }
@@ -443,7 +443,7 @@ public final class Engine: ClassifierContext {
     // MARK: - Smart Filing
 
     /// Rules that always win over Smart Filing: safety, housekeeping, and your own rules.
-    static let firmRules: Set<String> = ["credential", "credential-folder", "duplicate", "archive-twin", "junk", "installer", "screenshot", "junk-screenshot",
+    static let firmRules: Set<String> = ["credential", "credential-folder", "private-image", "duplicate", "archive-twin", "junk", "installer", "screenshot", "junk-screenshot",
                                          "dev-capture", "stale-capture", "code", "font", "expired", "contact", "resume", "official"]
 
     public var smartFilingReady: Bool { config.ai.enabled && Keychain.apiKey() != nil }
