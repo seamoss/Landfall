@@ -22,7 +22,7 @@ public struct ItemFacts {
     public var textHead: String?
     /// Zip entries, or relative file paths inside a folder.
     public var entries: [String]?
-    /// Files inside a folder that hold keys or credentials (relative paths).
+    /// Files inside a folder or zip that hold keys or credentials (relative paths).
     public var secretFiles: [String] = []
     public var isGitRepo = false
     public var gitDirty = false
@@ -104,7 +104,9 @@ public enum Inspector {
             if f.ext == "zip" {
                 let r = run("/usr/bin/zipinfo", ["-1", path])
                 if r.status == 0 {
-                    f.entries = Array(r.out.split(separator: "\n").map(String.init).prefix(5000))
+                    let entries = Array(r.out.split(separator: "\n").map(String.init).prefix(5000))
+                    f.entries = entries
+                    f.secretFiles = FolderSecrets.find(inArchive: entries)
                 }
             }
         } else if !f.isPackage {

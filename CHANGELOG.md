@@ -5,6 +5,13 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Added
+- **Organize Desktop covers the whole Desktop.** It used to list only the dated folders. Files and folders loose on the Desktop are now listed too, including ones you chose to keep, with a suggested home but set to Leave until you pick. On the command line, `landfall organize --loose` includes them.
+- **Invoices and receipts** go to `Personal/Receipts`; one that names a client in its title stays with the client.
+- **Tax and state letters.** IRS notices and company filings go to the client or project they name, or are suggested for `Personal/Filings`. W-2s and 1099s always go to `Personal/Filings`, never to a client's folder. Landfall doesn't send them to Claude on its own.
+- **Landfall learns from files you put away yourself**, not only from filings you corrected. It waits until you've finished moving things, asks about a pattern once, and ignores `Dev` and `_Sensitive`.
+- **Keys inside zips** are caught by name, the same way as in folders. Nothing is unpacked to check.
+
 ## [0.7.9] - 2026-12-31
 
 ### Added

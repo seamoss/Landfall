@@ -134,6 +134,8 @@ public struct Classifier {
             { resume(f) },
             { contactCard(f) },
             { maker(f) },
+            { invoice(f) },
+            { officialRecord(f) },
             { contract(f) },
             { media(f) },
             { clientHome(f) },
@@ -189,16 +191,17 @@ public struct Classifier {
         return patterns.first { t.matches($0.0) }?.1
     }
 
-    /// A folder with keys inside. One that's only keys goes to _Sensitive whole; one with other things
+    /// A folder (or zip) with keys inside. One that's only keys goes to _Sensitive whole; one with other things
     /// in it stays put and says which files to deal with, because the rest of it isn't ours to hide.
     func credentialFolder(_ f: ItemFacts) -> Decision? {
-        guard f.isDir, !f.secretFiles.isEmpty else { return nil }
+        guard f.isDir || f.ext == "zip", !f.secretFiles.isEmpty else { return nil }
+        let entries = f.isDir ? f.entries ?? [] : FolderSecrets.archiveFiles(f.entries ?? [])
         let names = f.secretFiles.map { ($0 as NSString).lastPathComponent }
         let shown = names.prefix(3).joined(separator: ", ") + (names.count > 3 ? " and \(names.count - 3) more" : "")
         let flags = ["alert", "sensitive", "noAI"]
-        if FolderSecrets.isKeysOnly(f.entries ?? [], secrets: f.secretFiles) {
+        if FolderSecrets.isKeysOnly(entries, secrets: f.secretFiles) {
             return moveTo(config.folders.sensitive, 0.95, "credential-folder",
-                          "folder of keys (\(shown)) — store them in 1Password, then trash it", flags: flags)
+                          "\(f.isDir ? "folder" : "zip") of keys (\(shown)) — store them in 1Password, then trash it", flags: flags)
         }
         return hold(0.5, "credential-folder", "has keys or credentials inside (\(shown)) — move those out first", flags: flags)
     }
@@ -370,6 +373,47 @@ public struct Classifier {
     func maker(_ f: ItemFacts) -> Decision? {
         guard !f.isDir, Self.makerExts.contains(f.ext) else { return nil }
         return moveTo(config.folders.making, 0.85, "maker", "3D-print / CAD file")
+    }
+
+    /// Bills and receipts. One that names a client in its title stays with that client.
+    func invoice(_ f: ItemFacts) -> Decision? {
+        guard !f.isDir, f.ext == "pdf" else { return nil }
+        let named = f.base.matches("(?i)(^|[^a-z])(invoice|receipt)s?([^a-z]|$)")
+        let text = String((f.textHead ?? "").prefix(3000))
+        let titled = text.matches("(?im)^\\s*(tax )?(invoice|receipt)\\s*$")
+        guard named || titled else { return nil }
+        let signals = [
+            "(?i)\\b(invoice|receipt)( (number|no\\.?|date|reference|id)\\b| ?#|:)", "(?i)\\bbill(ed)? to\\b", "(?i)\\bsubtotal\\b",
+            "(?i)\\b(amount|balance|total) (due|paid)\\b", "(?i)\\bdue date\\b", "(?im)^\\s*(total|amount|paid)\\b",
+        ].filter { text.matches($0) }.count
+        let confidence = named ? (signals >= 2 ? 0.9 : 0.65) : (signals >= 3 ? 0.8 : 0)
+        guard confidence > 0 else { return nil }
+        if let m = matchClient(f), m.strong { return nil }
+        return moveTo(config.folders.receipts, confidence, "invoice", "invoice or receipt")
+    }
+
+    /// Letters and filings from a tax office or a state: EIN notices, company filings, W-2s and 1099s.
+    /// They go with the client or project they name, even if only in the text, except W-2s and the like:
+    /// those name an employer or client but are about you, Social Security number included. Judged by how the
+    /// document opens, since contracts mention these offices in passing.
+    func officialRecord(_ f: ItemFacts) -> Decision? {
+        guard !f.isDir, f.ext == "pdf", let t = f.textHead.map({ String($0.prefix(2500)) }) else { return nil }
+        let what: String
+        if t.matches("(?i)\\bIRS Notice\\b")
+            || (t.matches("(?i)\\bInternal Revenue Service\\b") && t.matches("(?i)\\bemployer identification number\\b") && t.matches("(?i)\\bwe assigned you\\b")) {
+            what = "IRS notice"
+        } else if t.matches("(?i)\\bWage and Tax Statement\\b|\\bSchedule K-1 \\(Form|\\bForm 1099-[A-Z]+") {
+            return moveTo(config.folders.filings, 0.88, "official", "tax form")
+        } else if t.matches("(?i)\\bSecretary of State\\b"),
+                  t.matches("(?i)\\b(Filing Acknowledge?ment|Articles of (Organization|Incorporation)|Certificate of (Existence|Good Standing|Formation|Organization|Incorporation))\\b") {
+            what = "state filing"
+        } else {
+            return nil
+        }
+        if let m = matchClient(f) {
+            return moveTo(m.client.folderPath, 0.88, "official", "\(what) · \(m.client.name) (\(m.why))")
+        }
+        return moveTo(config.folders.filings, 0.8, "official", what)
     }
 
     func contract(_ f: ItemFacts) -> Decision? {

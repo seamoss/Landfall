@@ -45,7 +45,7 @@ Each folder's role, timing and destination are adjustable in Settings › Folder
 Checked in this order; the first match decides ([ADR 0004](docs/adr/0004-ordered-deterministic-rules.md)):
 
 1. **Ignored:** hidden files, partial downloads, anything tagged *Keep* in Finder, and your **Never Touch** folders: everything inside them is off-limits to all of Landfall, see below.
-2. **Credentials** — `.p12`, `.pem`, `.env`, `client_secret*.json`, private keys, API tokens, recovery codes → `_Sensitive`, with an alert and an offer to import into 1Password. A folder that's only keys goes there whole; a folder with keys among other things stays put, with an alert naming them. Code projects are left alone.
+2. **Credentials** — `.p12`, `.pem`, `.env`, `client_secret*.json`, private keys, API tokens, recovery codes → `_Sensitive`, with an alert and an offer to import into 1Password. A folder that's only keys goes there whole; a folder with keys among other things stays put, with an alert naming them. Zips are checked by the names inside. Code projects are left alone.
 3. **Your rules.**
 4. **Duplicates** of files Landfall already tracks, and identical browser copies (`name (2).pdf`) → Trash.
 5. **Zips already unzipped** beside themselves → Trash. **Near-empty `Untitled` files** → Trash.
@@ -53,11 +53,11 @@ Checked in this order; the first match decides ([ADR 0004](docs/adr/0004-ordered
 7. **Code** (git repos, projects) → `Dev/`, unless uncommitted or the name is taken.
 8. **Meeting transcripts** (Tactiq) → `Meetings/<Client>/YYYY-MM/`, renamed `YYYY-MM-DD Title.txt`.
 9. **Screenshots** → `Screenshots/YYYY-MM/`; localhost browser captures → `Screenshots/Dev Captures/port-N/`, older captures of the same page proposed for the Trash.
-10. **Fonts, résumés** (yours → `Personal`, other people's → `Personal/Hiring`, kept private), **contact cards, 3D/CAD files, contracts, audio, video.**
+10. **Fonts, résumés** (yours → `Personal`, other people's → `Personal/Hiring`, kept private), **contact cards, 3D/CAD files, invoices and receipts** (→ `Personal/Receipts`), **tax and state letters** (→ the client or project they name, else `Personal/Filings`; W-2s and 1099s always the latter), **contracts, audio, video.**
 11. **Clients** — by name, title, content, meeting participants, download site, or the meeting you were in when it arrived → `Clients/<Client>/`.
 12. **Images**, then anything else stays put until you or Smart Filing decide.
 
-Along the way it renames sensibly (`Report (2).pdf` → `Report.pdf`, `My Resu,e.pdf` → `My Resume.pdf`, hash-named images → a title or date), reads text in screenshots for search, and learns: when you re-file the same kind of thing twice, it offers to make a rule.
+Along the way it renames sensibly (`Report (2).pdf` → `Report.pdf`, `My Resu,e.pdf` → `My Resume.pdf`, hash-named images → a title or date), reads text in screenshots for search, and learns: when you file the same kind of thing in the same place twice, it offers to make a rule.
 
 ### Tracking
 
@@ -114,9 +114,9 @@ Claude sees a list of what's in Downloads, on the Desktop and loose in Documents
 
 ## Organize Desktop
 
-The Desktop files into dated folders (`Desktop/2026-10-13/`) so things stay at hand while you use them. **Organize Desktop…** in the menu finishes the job: every item in those folders is listed by date with a suggestion: **file it into Documents for good** (the same rules, asked where it would go if the Desktop filed into the library), **Trash** (duplicates, opened installers, archives already unzipped), or **Leave**. Change any of them, or a whole day at once, then Apply. Folders from the last 7 days start as Leave, since the Desktop is a working shelf. Dated folders left empty go to the Trash. Every move is an ordinary recorded event: **Undo All** reverses the batch, and `landfall why` explains any item ([ADR 0011](docs/adr/0011-desktop-organizer.md)).
+The Desktop files into dated folders (`Desktop/2026-10-13/`) so things stay at hand while you use them. **Organize Desktop…** in the menu finishes the job: every item in those folders is listed by date with a suggestion: **file it into Documents for good** (the same rules, asked where it would go if the Desktop filed into the library), **Trash** (duplicates, opened installers, archives already unzipped), or **Leave**. Change any of them, or a whole day at once, then Apply. Things loose on the Desktop are listed too. Those, and folders from the last 7 days, start as Leave, since the Desktop is a working shelf. Dated folders left empty go to the Trash. Every move is an ordinary recorded event: **Undo All** reverses the batch, and `landfall why` explains any item ([ADR 0011](docs/adr/0011-desktop-organizer.md)).
 
-From the command line: `landfall organize` previews, `--apply` does the suggested moves (`--all` includes the last week).
+From the command line: `landfall organize` previews, `--apply` does the suggested moves (`--all` includes the last week, `--loose` what's loose on the Desktop).
 
 ## The menu and Settings
 

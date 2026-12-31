@@ -162,6 +162,8 @@ public struct Folders: Codable, Equatable {
     public var hiring = "Personal/Hiring"
     public var contacts = "Personal/Contacts"
     public var making = "Personal/Making"
+    public var receipts = "Personal/Receipts"
+    public var filings = "Personal/Filings"
     public var dev = "Dev"
     public var unassigned = "Clients/_Unassigned"
     public var contracts = "Contracts"

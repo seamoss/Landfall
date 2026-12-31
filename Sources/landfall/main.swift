@@ -11,8 +11,9 @@ landfall — watches Downloads, Desktop and Documents and files what lands there
   landfall scan [--root R] [--recheck] classify everything now (respects mode)
   landfall never-touch [add|remove <folder…>]   folders Landfall never touches (watching, filing, Space Report, cleaning)
   landfall ask "<request>" [--dry-run] [--apply [--trash]]   plan moves from plain words (uses your Anthropic key)
-  landfall organize [--apply] [--all]  sort the Desktop's dated folders: into Documents for good, or the Trash
-                                       (the last week's folders are left unless --all)
+  landfall organize [--apply] [--all] [--loose]   sort the Desktop: into Documents for good, or the Trash
+                                       (the last week's folders are left unless --all, and things loose on
+                                       the Desktop unless --loose)
   landfall rescan [--root R] [--kept]  re-judge everything waiting and clear out entries for files that are gone;
                                        --kept also proposes homes for items you kept (they always wait for you)
   landfall watch [--menubar]           run the watcher in the foreground (the app does this at login)
@@ -284,27 +285,32 @@ case "organize":
         captureWindow(wc.window, to: out, until: { wc.model.progress == nil })
     }
     let all = flag("--all")
-    let entries = e.organizerEntries().map { en in
+    let loose = flag("--loose")
+    let entries = e.organizerEntries(loose: true).map { en in
+        if en.loose { return en }
         // The last week's folders are the working shelf: left alone unless --all.
-        all || !OrganizerModel.isRecent(en.cabinet) ? en
+        return all || !OrganizerModel.isRecent(en.cabinet) ? en
             : OrganizerEntry(path: en.path, name: en.name, cabinet: en.cabinet, itemId: en.itemId, kindLabel: en.kindLabel,
                              size: en.size, suggestion: .leave, reason: "from the last \(OrganizerModel.recentDays) days",
                              rule: en.rule, confidence: en.confidence)
     }
-    if entries.isEmpty { print("Nothing in Landfall's dated folders."); exit(0) }
+    if entries.isEmpty { print("Nothing on the Desktop to file."); exit(0) }
     let apply = flag("--apply")
     var counts = (file: 0, trash: 0, leave: 0, failed: 0)
     var lastCabinet = ""
     for en in entries {
         if en.cabinet != lastCabinet { print(bold("\n\(en.cabinet)")); lastCabinet = en.cabinet }
         let what: String
+        let skip = en.loose && !loose
         switch en.suggestion {
+        case .file(let dest) where skip: what = dim("leave (could go to \(Paths.pretty(dest)))"); counts.leave += 1
+        case .trash where skip: what = dim("leave (could go to the Trash)"); counts.leave += 1
         case .file(let dest): what = "→ \(Paths.pretty(dest))"; counts.file += 1
         case .trash: what = "→ Trash"; counts.trash += 1
         case .leave: what = dim("leave"); counts.leave += 1
         }
         print("  \(en.name)  \(what)  \(dim("[\(en.rule)] \(en.reason)"))")
-        if apply && en.suggestion != .leave {
+        if apply && !skip && en.suggestion != .leave {
             do { try e.organize(en, en.suggestion) } catch { counts.failed += 1; print("    ✗ \(error)") }
         }
     }

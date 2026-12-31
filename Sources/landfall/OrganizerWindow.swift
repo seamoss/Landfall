@@ -2,7 +2,7 @@ import AppKit
 import LandfallCore
 import SwiftUI
 
-/// Organize Desktop: everything in the Desktop's dated folders, each going into the library for good,
+/// Organize Desktop: everything in the Desktop's dated folders and loose on it, each going into the library for good,
 /// to the Trash, or staying. Nothing moves until Apply; Undo All reverses the whole batch.
 final class OrganizerModel: ObservableObject {
     /// Dated folders this recent start as "Leave": the Desktop is a working shelf.
@@ -47,7 +47,7 @@ final class OrganizerModel: ObservableObject {
     func entries(in cabinet: String) -> [OrganizerEntry] { entries.filter { $0.cabinet == cabinet } }
 
     func reload() {
-        let list = engine.organizerList()
+        let list = engine.organizerList(loose: true)
         var read: [OrganizerEntry] = []
         entries = []
         stepwise(list, verb: "Reading", name: { $0.url.lastPathComponent },
@@ -60,7 +60,7 @@ final class OrganizerModel: ObservableObject {
     }
 
     func defaultChoice(_ e: OrganizerEntry) -> OrganizerChoice {
-        Self.isRecent(e.cabinet) ? .leave : e.suggestion
+        e.loose || Self.isRecent(e.cabinet) ? .leave : e.suggestion
     }
 
     static func isRecent(_ cabinet: String) -> Bool {
@@ -172,7 +172,7 @@ struct OrganizerView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.entries.isEmpty {
                 ContentUnavailableView("Nothing to organize", systemImage: "checkmark.circle",
-                                       description: Text("The Desktop's dated folders are empty."))
+                                       description: Text("There's nothing on the Desktop to file."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List {
@@ -192,8 +192,8 @@ struct OrganizerView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Organize Desktop").font(.title2.weight(.semibold))
-            Text("\(model.entries.count) items in \(model.cabinets.count) dated folders. File them into Documents for good or "
-                 + "send them to the Trash. Folders from the last \(OrganizerModel.recentDays) days start as Leave. "
+            Text("\(model.entries.count) items. File them into Documents for good or send them to the Trash. "
+                 + "Folders from the last \(OrganizerModel.recentDays) days, and anything loose on the Desktop, start as Leave. "
                  + "Every move is recorded and can be undone.")
                 .font(.callout)
                 .foregroundStyle(.secondary)

@@ -37,6 +37,28 @@ public enum FolderSecrets {
         }
     }
 
+    /// Files in a zip that are secrets going by their names. Nothing is unpacked, so a key with an
+    /// ordinary name isn't recognized until it's unzipped.
+    public static func find(inArchive entries: [String]) -> [String] {
+        let files = archiveFiles(entries)
+        var projects = projectFolders(files)
+        for e in entries { if let r = e.range(of: "(^|/)\\.git/", options: .regularExpression) { projects.insert(String(e[..<r.lowerBound])) } }
+        return files.filter { rel in
+            guard mightHoldSecret(rel), namedAsSecret(rel) else { return false }
+            var dir = (rel as NSString).deletingLastPathComponent
+            while !projects.contains(dir) {
+                if dir.isEmpty { return true }
+                dir = (dir as NSString).deletingLastPathComponent
+            }
+            return false
+        }
+    }
+
+    /// What's really in a zip: no folders, no Finder leftovers.
+    static func archiveFiles(_ entries: [String]) -> [String] {
+        entries.filter { !$0.hasSuffix("/") && !$0.hasPrefix("__MACOSX") && !$0.hasSuffix(".DS_Store") }
+    }
+
     /// Everything here is a key or something that goes with one (`config`, `known_hosts`, public halves).
     static func isKeysOnly(_ entries: [String], secrets: [String]) -> Bool {
         let found = Set(secrets)

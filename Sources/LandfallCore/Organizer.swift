@@ -23,9 +23,12 @@ public struct OrganizerEntry: Identifiable, Equatable {
     public let reason: String
     public let rule: String
     public let confidence: Double
+    /// On the Desktop itself rather than in a dated folder: you may have left it out on purpose, so its
+    /// suggestion is shown but never chosen for you.
+    public let loose: Bool
 
     public init(path: String, name: String, cabinet: String, itemId: Int64?, kindLabel: String, size: Int64,
-                suggestion: OrganizerChoice, reason: String, rule: String, confidence: Double) {
+                suggestion: OrganizerChoice, reason: String, rule: String, confidence: Double, loose: Bool = false) {
         self.path = path
         self.name = name
         self.cabinet = cabinet
@@ -36,6 +39,7 @@ public struct OrganizerEntry: Identifiable, Equatable {
         self.reason = reason
         self.rule = rule
         self.confidence = confidence
+        self.loose = loose
     }
 }
 
@@ -58,14 +62,32 @@ extension Engine {
     }
 
     /// Everything in the filing folders, oldest folder first, each with a suggestion.
-    public func organizerEntries() -> [OrganizerEntry] {
-        organizerList().compactMap { organizerEntry($0.url, cabinet: $0.cabinet) }
+    /// `loose` adds what's sitting on the Desktop itself.
+    public func organizerEntries(loose: Bool = false) -> [OrganizerEntry] {
+        organizerList(loose: loose).compactMap { organizerEntry($0.url, cabinet: $0.cabinet) }
     }
 
     /// What's in the filing folders, without looking inside anything yet (fast), so a window can
     /// show progress while `organizerEntry` reads each one.
-    public func organizerList() -> [(url: URL, cabinet: String)] {
+    public func organizerList(loose: Bool = false) -> [(url: URL, cabinet: String)] {
         cabinets().flatMap { cab in organizerItems(in: cab).map { (url: $0, cabinet: cab.lastPathComponent) } }
+            + (loose ? looseItems() : [])
+    }
+
+    /// Files and folders directly in a watched folder that files in place, including ones you chose to
+    /// keep there. A folder counts as one thing.
+    func looseItems() -> [(url: URL, cabinet: String)] {
+        config.roots.filter { $0.filing.mode == .inPlace }.flatMap { r -> [(url: URL, cabinet: String)] in
+            let kids = (try? FileManager.default.contentsOfDirectory(at: r.url, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+            return kids.map { URL(fileURLWithPath: normalize($0.path)) }
+                .filter { u in
+                    guard let q = Inspector.quick(u) else { return false }
+                    return classifier.ignoreReason(u, isDir: q.isDir, root: r) == nil
+                        && !q.tags.contains { $0.caseInsensitiveCompare("Keep") == .orderedSame }
+                }
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+                .map { (url: $0, cabinet: "Loose on \(r.url.lastPathComponent)") }
+        }
     }
 
     /// Files, and folders Landfall filed as one item (projects, apps); other folders are layout and get walked.
@@ -113,7 +135,7 @@ extension Engine {
             if d.rule == "fallback" { reason = "no confident home in \(Paths.pretty(config.libraryURL.path)) yet" }
         }
         return OrganizerEntry(path: path, name: f.name, cabinet: cabinet, itemId: tracked?.id, kindLabel: kind,
-                              size: f.size, suggestion: choice, reason: reason, rule: d.rule, confidence: d.confidence)
+                              size: f.size, suggestion: choice, reason: reason, rule: d.rule, confidence: d.confidence, loose: loc.depth == 1)
     }
 
     /// Carry out one choice. `.leave` does nothing and returns nil.
@@ -131,7 +153,9 @@ extension Engine {
             d = Decision(action: .move, destination: normalize(dest), confidence: 1, rule: "organizer",
                          reason: e.suggestion == choice ? "Organizer: \(e.reason)" : "Organizer: you chose \(Paths.pretty(dest))")
         }
-        let id = e.itemId ?? ledger.activeItem(atPath: e.path)?.id ?? track(e.path)
+        let id = e.itemId ?? ledger.activeItem(atPath: e.path)?.id
+            ?? track(e.path, reason: e.loose ? "found on the Desktop" : "found in a filing folder")
+        pending[e.path] = nil
         try execute(id, path: e.path, d)
         return ledger.item(id)
     }

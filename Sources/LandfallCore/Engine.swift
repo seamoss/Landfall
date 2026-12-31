@@ -32,6 +32,9 @@ public final class Engine: ClassifierContext {
     }
 
     var pending: [String: Pending] = [:]
+    /// Folders you filed something into by hand, waiting for `learnFromYourFiling`.
+    var toLearn = Set<String>()
+    var toLearnLastTick = Set<String>()
 
     public init(config: Config, ledger: Ledger) {
         self.config = config
@@ -147,6 +150,7 @@ public final class Engine: ClassifierContext {
         } else if locate(now) == nil || (locate(now)!.root.role == .library && locate(now)!.depth > 1) {
             ledger.update(it.id, ["status": "elsewhere", "path": now])
             ledger.addEvent(it.id, "relocated", src: path, dst: now, reason: "you filed it yourself")
+            toLearn.insert((now as NSString).deletingLastPathComponent)
         }
         // Otherwise it moved into another root's top level; observe() links it by inode.
         onChange?()
@@ -179,6 +183,7 @@ public final class Engine: ClassifierContext {
             pending[path] = nil
             process(itemId: e.itemId, url: url, root: e.root)
         }
+        learnFromYourFiling()
     }
 
     /// Process everything now, ignoring grace periods. Returns what was decided.
@@ -435,7 +440,7 @@ public final class Engine: ClassifierContext {
 
     /// Rules that always win over Smart Filing: safety, housekeeping, and your own rules.
     static let firmRules: Set<String> = ["credential", "credential-folder", "duplicate", "archive-twin", "junk", "installer", "screenshot",
-                                         "dev-capture", "stale-capture", "code", "font", "expired", "contact", "resume"]
+                                         "dev-capture", "stale-capture", "code", "font", "expired", "contact", "resume", "official"]
 
     public var smartFilingReady: Bool { config.ai.enabled && Keychain.apiKey() != nil }
 
@@ -545,16 +550,36 @@ public final class Engine: ClassifierContext {
         return done
     }
 
+    /// Folders you filed something into by hand since the last look. Handled together once you've paused,
+    /// so tidying up forty files asks about a pattern once and not forty times.
+    func learnFromYourFiling() {
+        guard toLearn == toLearnLastTick else { toLearnLastTick = toLearn; return }
+        guard !toLearn.isEmpty else { return }
+        let folders = toLearn.sorted()
+        toLearn = []
+        toLearnLastTick = []
+        // Projects are arranged by hand, and private things should never become a pattern.
+        let skip = [config.folders.dev, config.folders.sensitive].map { classifier.dir($0) }
+        for f in folders where config.neverTouchFolder(containing: f) == nil
+            && !skip.contains(where: { f == $0 || f.hasPrefix($0 + "/") }) {
+            learn(fromCorrectionInto: f)
+        }
+    }
+
     /// Look for a pattern in your corrections that should become a rule.
     func learn(fromCorrectionInto folder: String) {
         let lib = config.libraryURL.path + "/"
         guard folder.hasPrefix(lib) else { return }
         // Your corrections, and things you filed there by hand: both say "this kind of thing goes here".
-        let ids = Set(ledger.events(since: Date(timeIntervalSince1970: 0), types: ["corrected", "moved"])
-            .filter { ($0.type == "corrected" || $0.rule == "manual") && !$0.undone }
+        let ids = Set(ledger.events(since: Date(timeIntervalSince1970: 0), types: ["corrected", "moved", "relocated"])
+            .filter { ($0.type != "moved" || $0.rule == "manual") && !$0.undone }
             .filter { ($0.dst as NSString?)?.deletingLastPathComponent == folder }.map(\.itemId))
-        let facts = ids.compactMap { ledger.item($0) }.filter { fileExists($0.path) }
+        let facts = ids.sorted(by: >).prefix(20).compactMap { ledger.item($0) }
+            .filter { fileExists($0.path) && ($0.path as NSString).deletingLastPathComponent == folder }
             .compactMap { Inspector.full(URL(fileURLWithPath: $0.path), hash: false) }
+        // Nothing to learn if today's rules already send all of these here.
+        let library = RootConfig(name: "library", path: config.library, role: .intake, graceSeconds: 0)
+        if facts.allSatisfy({ classifier.classify($0, root: library).destination == folder }) { return }
         guard let p = RuleLearner.propose(corrected: facts, folder: folder, config: config),
               ledger.meta("rule:" + p.key) == nil else { return }
         onRuleProposal?(p)
@@ -694,7 +719,9 @@ public final class Engine: ClassifierContext {
                 ledger.addEvent(it.id, corrected ? "corrected" : "relocated", src: it.path, dst: now,
                                 rule: it.decision?.rule,
                                 reason: corrected ? "you moved it after Landfall filed it" : "you moved it")
-                if corrected { learn(fromCorrectionInto: (now as NSString).deletingLastPathComponent) }
+                let folder = (now as NSString).deletingLastPathComponent
+                if corrected { learn(fromCorrectionInto: folder) }
+                else if folder != (it.path as NSString).deletingLastPathComponent { toLearn.insert(folder) }
             }
         }
     }

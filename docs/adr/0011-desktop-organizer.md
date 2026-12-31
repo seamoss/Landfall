@@ -16,3 +16,6 @@ The Desktop files in place (0005): arrivals go into dated folders on the Desktop
 ## Consequences
 - The Desktop's dated folders are a stage, not a destination.
 - Bulk Trash is always a visible, deliberate choice; the Organizer never deletes by default.
+
+## Amendment (2026-12-31): loose items are listed too
+The Organizer only saw dated folders, so anything kept on the Desktop itself never came up again: on one Desktop, about half of everything there. It now lists those as well, under "Loose on Desktop". They were often left out on purpose, so their suggestion is shown but the choice always starts as Leave (`organize --apply` skips them unless `--loose`), and items tagged *Keep* aren't listed. A loose folder counts as one item.
