@@ -6,6 +6,33 @@
     <description>Landfall updates</description>
     <language>en</language>
     <item>
+      <title>Landfall 0.8.0</title>
+      <pubDate>Thu, 31 Dec 2026 18:11:14 -0000</pubDate>
+      <sparkle:version>202612311010</sparkle:version>
+      <sparkle:shortVersionString>0.8.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.8.0</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><b>Organize Desktop covers the whole Desktop.</b> It used to list only the dated folders. Files and folders loose on the Desktop are now listed too, including ones you chose to keep, with a suggested home but set to Leave until you pick. On the command line, <code>landfall organize --loose</code> includes them.</li>
+<li><b>Invoices and receipts</b> go to <code>Personal/Receipts</code>; one that names a client in its title stays with the client.</li>
+<li><b>Tax and state letters.</b> IRS notices and company filings go to the client or project they name, or are suggested for <code>Personal/Filings</code>. W-2s and 1099s always go to <code>Personal/Filings</code>, never to a client&#x27;s folder. Landfall doesn&#x27;t send them to Claude on its own.</li>
+<li><b>Landfall learns from files you put away yourself</b>, not only from filings you corrected. It waits until you&#x27;ve finished moving things, asks about a pattern once, and ignores <code>Dev</code> and <code>_Sensitive</code>.</li>
+<li><b>Keys inside zips</b> are caught by name, the same way as in folders. Nothing is unpacked to check.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><b>A shorter menu.</b> It shows the five latest files, with the rest under Show More; occasional tools (Scan Now, Smart File, Review Kept Items, Space Report, 1Password import, Open Log) are under More; and one line both says the mode and changes it. Undo names the file. About and Check for Updates are in Settings, and an available update still shows in the menu.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Organize Desktop no longer cuts off the reason under a file&#x27;s name, such as what to do with a folder of keys.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.8.0/Landfall-0.8.0.dmg" type="application/octet-stream" sparkle:edSignature="v8rA8xEmgTjCfEe3XpyI2SOBbFS7SCcwUPrB9nwblfKfMJ3XOxL8GB/lQLJn78qCI2eyHlR8lzxZxFbznS6ICA==" length="5475403"/>
+    </item>
+    <item>
       <title>Landfall 0.7.9</title>
       <pubDate>Thu, 31 Dec 2026 17:47:32 -0000</pubDate>
       <sparkle:version>202612310946</sparkle:version>
@@ -273,21 +300,6 @@
 </ul>
       ]]></description>
       <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.6.1/Landfall-0.6.1.dmg" type="application/octet-stream" sparkle:edSignature="SF7rz7Qe9cqj3pFE79rG3QSRfABb2qStefq5Z7c3DOUc9nHcaRrYpSgI/NYfeQNNgTUVIMHSVWlC6S+o+JZ5Cw==" length="4441838"/>
-    </item>
-    <item>
-      <title>Landfall 0.6.0</title>
-      <pubDate>Tue, 13 Oct 2026 20:44:04 -0000</pubDate>
-      <sparkle:version>202610131343</sparkle:version>
-      <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.6.0</sparkle:fullReleaseNotesLink>
-      <description><![CDATA[
-<h3>Added</h3>
-<ul>
-<li><b>Automatic updates</b> with Sparkle: Landfall checks once a day for signed, notarized updates from GitHub, notifies you without interrupting, and offers &quot;Update to …&quot; in the menu. Settings › General › Updates has the switches and a Check Now button. Install this version manually once; later versions arrive by themselves.</li>
-</ul>
-      ]]></description>
-      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.6.0/Landfall-0.6.0.dmg" type="application/octet-stream" sparkle:edSignature="JByMIRtn1Yqjj6XbxatX4UlNjQqHInoRWDGNqIwIeq5ibTeNQ2662J4E6c6j743HKKzBOwpXoB9tNkGxDx40CQ==" length="4440701"/>
     </item>
   </channel>
 </rss>

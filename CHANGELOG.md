@@ -5,6 +5,8 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
 ### Added
 - **Organize Desktop covers the whole Desktop.** It used to list only the dated folders. Files and folders loose on the Desktop are now listed too, including ones you chose to keep, with a suggested home but set to Leave until you pick. On the command line, `landfall organize --loose` includes them.
 - **Invoices and receipts** go to `Personal/Receipts`; one that names a client in its title stays with the client.
