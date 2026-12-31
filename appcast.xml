@@ -6,6 +6,27 @@
     <description>Landfall updates</description>
     <language>en</language>
     <item>
+      <title>Landfall 0.9.0</title>
+      <pubDate>Thu, 31 Dec 2026 18:33:41 -0000</pubDate>
+      <sparkle:version>202612311032</sparkle:version>
+      <sparkle:shortVersionString>0.9.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.9.0</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><b>Private screenshots are caught.</b> A screenshot or photo showing a payment card, an ID, a Social Security number, a recovery key, backup codes or an access token goes to <code>_Sensitive</code> with an alert, instead of in with your other screenshots. It&#x27;s recognized on your Mac, kept out of search and never sent to Smart Filing. The alert says what kind of thing it is, never the number. Images filed before this version aren&#x27;t rechecked.</li>
+<li><b>Throwaway screenshots are suggested for the Trash.</b> One-time code and sign-in prompts, &quot;check your email&quot; pages, pages that didn&#x27;t load, and blank screenshots, going by the text Landfall already reads on your Mac. It always asks, even in Auto mode, and only once the screenshot is more than an hour old. Everything else is filed as before.</li>
+<li><b>Organize Desktop points out copies.</b> A file or folder that&#x27;s also in one of your projects in <code>Dev</code>, byte for byte, says where the copy is. Landfall only reads <code>Dev</code>, skips Never Touch folders and build output, and doesn&#x27;t change what&#x27;s chosen.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Images with names like <code>benchmark.png</code> are no longer filed as logos. The words have to stand on their own.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.9.0/Landfall-0.9.0.dmg" type="application/octet-stream" sparkle:edSignature="N/NC6mmTcj4HtKCnWHLNgYoR1G+U1cVM7MGfLFhzo9qAMSQZ78OEyV7HPEOe2+lkGdzwKbbV8TI3hD4EtuzsCA==" length="5535989"/>
+    </item>
+    <item>
       <title>Landfall 0.8.0</title>
       <pubDate>Thu, 31 Dec 2026 18:11:14 -0000</pubDate>
       <sparkle:version>202612311010</sparkle:version>
@@ -284,22 +305,6 @@
 </ul>
       ]]></description>
       <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.6.2/Landfall-0.6.2.dmg" type="application/octet-stream" sparkle:edSignature="5VJ443CjTvThXTb64xcwg9frDV6EvL9WAax7n97gzveEy/PP3Pn2BtkUdP7CzZObpCZBjgyK01cXEDncXkqZAw==" length="4445180"/>
-    </item>
-    <item>
-      <title>Landfall 0.6.1</title>
-      <pubDate>Tue, 13 Oct 2026 21:26:58 -0000</pubDate>
-      <sparkle:version>202610131426</sparkle:version>
-      <sparkle:shortVersionString>0.6.1</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.6.1</sparkle:fullReleaseNotesLink>
-      <description><![CDATA[
-<h3>Added</h3>
-<ul>
-<li>The menu shows which version of Landfall is running.</li>
-<li><code>landfall://updates</code> checks for updates (for Raycast, Shortcuts and scripts).</li>
-</ul>
-      ]]></description>
-      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.6.1/Landfall-0.6.1.dmg" type="application/octet-stream" sparkle:edSignature="SF7rz7Qe9cqj3pFE79rG3QSRfABb2qStefq5Z7c3DOUc9nHcaRrYpSgI/NYfeQNNgTUVIMHSVWlC6S+o+JZ5Cw==" length="4441838"/>
     </item>
   </channel>
 </rss>

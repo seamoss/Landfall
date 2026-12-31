@@ -5,6 +5,8 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-31
+
 ### Added
 - **Private screenshots are caught.** A screenshot or photo showing a payment card, an ID, a Social Security number, a recovery key, backup codes or an access token goes to `_Sensitive` with an alert, instead of in with your other screenshots. It's recognized on your Mac, kept out of search and never sent to Smart Filing. The alert says what kind of thing it is, never the number. Images filed before this version aren't rechecked.
 - **Throwaway screenshots are suggested for the Trash.** One-time code and sign-in prompts, "check your email" pages, pages that didn't load, and blank screenshots, going by the text Landfall already reads on your Mac. It always asks, even in Auto mode, and only once the screenshot is more than an hour old. Everything else is filed as before.
