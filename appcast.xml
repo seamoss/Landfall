@@ -6,6 +6,21 @@
     <description>Landfall updates</description>
     <language>en</language>
     <item>
+      <title>Landfall 0.10.0</title>
+      <pubDate>Thu, 31 Dec 2026 21:13:23 -0000</pubDate>
+      <sparkle:version>202612311312</sparkle:version>
+      <sparkle:shortVersionString>0.10.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.10.0</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><b>File with Landfall in Finder.</b> Right-click any files or folders, wherever they are in your home folder, and choose File with Landfall (it may be under Services). They go to their place in Documents, with Undo. If Landfall isn&#x27;t sure, it asks you for a folder, and it never moves anything to the Trash without asking. Project files, app data and Never Touch folders are left alone. <code>landfall file &lt;path…&gt;</code> does the same from the command line.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.10.0/Landfall-0.10.0.dmg" type="application/octet-stream" sparkle:edSignature="m2QqqYO/ad+XnmRHJO8CLkRHBKVEzOl2no/wAXT7DgB33/P+SUxRm0YK42wz5pTPt49ZdngkcDVWVIyTjEMhAw==" length="5590474"/>
+    </item>
+    <item>
       <title>Landfall 0.9.1</title>
       <pubDate>Thu, 31 Dec 2026 20:51:07 -0000</pubDate>
       <sparkle:version>202612311250</sparkle:version>
@@ -282,25 +297,6 @@
 </ul>
       ]]></description>
       <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.6.4/Landfall-0.6.4.dmg" type="application/octet-stream" sparkle:edSignature="GuQzinXEB3GX6Pxb6QZ5oxs4ybgOub+8gSM0vcOHVqb0zikboFbSAllvcx9XZdw+AprGF+qfpWw549JVL4JaAQ==" length="4452168"/>
-    </item>
-    <item>
-      <title>Landfall 0.6.3</title>
-      <pubDate>Tue, 13 Oct 2026 21:38:53 -0000</pubDate>
-      <sparkle:version>202610131438</sparkle:version>
-      <sparkle:shortVersionString>0.6.3</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.6.3</sparkle:fullReleaseNotesLink>
-      <description><![CDATA[
-<h3>Fixed</h3>
-<ul>
-<li>The Settings window title now follows the selected tab.</li>
-</ul>
-<h3>Changed</h3>
-<ul>
-<li>The About window shows just the version, copyright and project link.</li>
-</ul>
-      ]]></description>
-      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.6.3/Landfall-0.6.3.dmg" type="application/octet-stream" sparkle:edSignature="jxitsojBHD8Foe4pwWhkKfhFVd3uFi2XLvJGZDJeQrVdM5GF8hXZVVnNWbCL8Y1qeLY0jnGemGk9q+bh6A+NBQ==" length="4446441"/>
     </item>
   </channel>
 </rss>

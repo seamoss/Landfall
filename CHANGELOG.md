@@ -5,6 +5,8 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
 ### Added
 - **File with Landfall in Finder.** Right-click any files or folders, wherever they are in your home folder, and choose File with Landfall (it may be under Services). They go to their place in Documents, with Undo. If Landfall isn't sure, it asks you for a folder, and it never moves anything to the Trash without asking. Project files, app data and Never Touch folders are left alone. `landfall file <path…>` does the same from the command line.
 
