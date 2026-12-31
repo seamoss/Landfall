@@ -283,7 +283,7 @@ case "menu":
     app.setActivationPolicy(.accessory)
     if let dark = appearanceFlag() { app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
     let bar = MenuBarController(engine: makeEngine())
-    bar.statusItem.isVisible = false
+    // Never hide its icon: macOS saves that for the bundle id, which hides the installed app's icon too.
     let menu = NSMenu()
     bar.menuNeedsUpdate(menu)
     print(MenuBarController.outline(menu))

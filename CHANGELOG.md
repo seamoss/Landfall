@@ -5,6 +5,9 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Fixed
+- Previewing the menu with `landfall menu` no longer hides the app's menu bar icon.
+
 ## [0.9.0] - 2026-12-31
 
 ### Added
