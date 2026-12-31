@@ -329,6 +329,8 @@ struct GeneralTab: View {
                 HStack {
                     Button("Run Space Report Now") { model.agent?.weeklySpaceReport(force: true) }
                     Spacer()
+                    Button("About Landfall") { model.agent?.showAbout() }
+                        .buttonStyle(.link)
                     Button("Open config.json") { NSWorkspace.shared.open(Paths.configURL) }
                         .buttonStyle(.link)
                 }

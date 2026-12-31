@@ -219,17 +219,19 @@ struct OrganizerView: View {
     }
 
     private func row(_ e: OrganizerEntry) -> some View {
-        HStack(spacing: 10) {
+        let detail = ([e.kindLabel, formatBytes(e.size)]
+            + (e.reason.caseInsensitiveCompare(e.kindLabel) == .orderedSame ? [] : [e.reason])).joined(separator: " · ")
+        return HStack(spacing: 10) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: e.path))
                 .resizable()
                 .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(e.name).lineLimit(1).truncationMode(.middle)
-                Text(([e.kindLabel, formatBytes(e.size)]
-                      + (e.reason.caseInsensitiveCompare(e.kindLabel) == .orderedSame ? [] : [e.reason])).joined(separator: " · "))
+                Text(detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .help(detail)
             }
             Spacer(minLength: 12)
             choiceMenu(e)
@@ -258,6 +260,7 @@ struct OrganizerView: View {
         }
         .menuStyle(.borderlessButton)
         .frame(width: 260, alignment: .trailing)
+        .help(model.label(current))
     }
 
     private func color(_ c: OrganizerChoice) -> Color {

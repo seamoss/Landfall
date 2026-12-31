@@ -120,7 +120,9 @@ From the command line: `landfall organize` previews, `--apply` does the suggeste
 
 ## The menu and Settings
 
-The menu bar glyph shows a count when decisions are waiting; its arrow bobs while long work runs (the menu's first line says what) and touches down once when something is filed. With Reduce Motion on, it only fades while working. The menu lists what needs a decision (with Apply All), what landed recently and where it went (each with **File To ▸** your most-used folders or Choose Folder…, for anything left in place or filed somewhere you'd rather it wasn't), and tools: Smart File unplaced items, import credentials to 1Password, Scan Now (⌘R), Review Kept Items, Ask Landfall… (⌘K), Organize Desktop…, Space Report, Undo Last Action (⌘Z), Mode, Settings… (⌘,).
+The menu bar glyph shows a count when decisions are waiting; its arrow bobs while long work runs (the menu's first line says what) and touches down once when something is filed. With Reduce Motion on, it only fades while working. The menu lists what needs a decision (with Apply All), then the last few things that landed and where they went, with older ones under **Show More**. Each has **File To ▸** your most-used folders or Choose Folder…, for anything left in place or filed somewhere you'd rather it wasn't.
+
+Below that are Organize Desktop…, Ask Landfall… (⌘K) and Undo (⌘Z), which names the file it would put back. **More** holds the occasional tools: Scan Now (⌘R), Smart File Unplaced Items, Review Kept Items, Import Credentials to 1Password, Space Report and Open Log. The next line says what Landfall is doing, such as "Filing Automatically"; click it to switch modes. About and update checks are in Settings (⌘,), and an available update appears in the menu.
 
 Settings has four panes; changes apply immediately:
 
@@ -181,6 +183,7 @@ swift build                      # debug build
 swift test                       # core engine, rules, safety, Smart Filing eligibility
 swift run landfall scan          # run the CLI against your real folders (respects mode)
 .build/release/landfall toast <file> --snapshot out.png [--dark]   # render a toast offscreen
+.build/release/landfall menu [--snapshot out.png] [--dark]         # print the menu, or capture it
 .build/release/landfall settings --snapshot out.png --tab 0        # render a Settings pane
 swift scripts/make-icon.swift icon Resources/Landfall.icon         # regenerate the icon layers
 ```

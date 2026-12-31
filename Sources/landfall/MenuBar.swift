@@ -163,20 +163,26 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         statusItem.button?.setAccessibilityValue(n > 0 ? "\(n) waiting for a decision" : nil)
     }
 
+    /// The menu as text, for `landfall menu`.
+    static func outline(_ menu: NSMenu, indent: String = "") -> String {
+        menu.items.map { i in
+            if i.isSeparatorItem { return indent + "—" }
+            var line = indent + (i.state == .on ? "✓ " : "") + i.title
+            if #available(macOS 14.4, *), let d = i.subtitle { line += "  [\(d)]" }
+            if let b = i.badge?.stringValue { line += "  (\(b))" }
+            if !i.keyEquivalent.isEmpty { line += "  ⌘" + i.keyEquivalent.uppercased() }
+            return line + (i.submenu.map { "\n" + outline($0, indent: indent + "    ") } ?? "")
+        }.joined(separator: "\n")
+    }
+
+    static let decisionsShown = 5, recentShown = 5
+
+    /// What landed and what needs you come first; everyday commands next; occasional tools are under More.
+    /// Only files have icons, so they stand apart from commands.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let e = engine
 
-        // Status
-        let modeInfo: (String, String) = {
-            switch e.config.mode {
-            case .shadow: return ("Watching only", "eye")
-            case .review: return ("Suggesting — you approve", "checklist")
-            case .auto: return ("Filing automatically", "bolt.fill")
-            }
-        }()
-        let folders = e.config.roots.map { $0.name.capitalized }.joined(separator: ", ")
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         if let t = Activity.shared.current {
             let secs = Int(Date().timeIntervalSince(t.started))
             let more = Activity.shared.tasks.count - 1
@@ -184,131 +190,148 @@ final class MenuBarController: NSObject, NSMenuDelegate {
                 .detail((secs < 60 ? "\(secs)s" : "\(secs / 60) min") + (more > 0 ? " · and \(more) more" : "")))
             menu.addItem(.separator())
         }
-        menu.addItem(ActionItem(modeInfo.0, symbol: modeInfo.1)
-            .detail("Watching \(folders)" + (version.map { " · Landfall \($0)" } ?? "")))
 
         // Needs a decision
         let review = e.ledger.items(statuses: ["proposed"]).filter { fileExists($0.path) }
         if !review.isEmpty {
-            menu.addItem(.separator())
             menu.addItem(.sectionHeader(title: "Needs a Decision"))
-            for it in review.prefix(8) { menu.addItem(reviewItem(it)) }
-            if review.count > 8 {
-                let more = ActionItem("\(review.count - 8) more…", symbol: "ellipsis.circle")
-                let sub = NSMenu()
-                for it in review.dropFirst(8).prefix(40) { sub.addItem(reviewItem(it)) }
-                more.submenu = sub
-                menu.addItem(more)
-            }
-            let all = ActionItem("Apply All", symbol: "checkmark.circle") { [weak self] in
-                let failures = review.compactMap { it -> String? in
-                    do { _ = try e.apply(it.id); return nil } catch { return "\(it.name): \(error.localizedDescription)" }
-                }
-                if !failures.isEmpty {
-                    failures.forEach { Log.error("apply failed — \($0)") }
-                    notify("Landfall · Couldn't file \(failures.count) item\(failures.count == 1 ? "" : "s")", failures.joined(separator: "\n"))
-                }
-                self?.refreshBadge()
-            }
+            for it in review.prefix(Self.decisionsShown) { menu.addItem(reviewItem(it)) }
+            let rest = review.dropFirst(Self.decisionsShown)
+            if !rest.isEmpty { menu.addItem(submenu("\(rest.count) More", rest.prefix(40).map(reviewItem))) }
+            let all = ActionItem("Apply All") { [weak self] in self?.applyAll(review) }
             all.badge = NSMenuItemBadge(count: review.count)
             menu.addItem(all)
+            menu.addItem(.separator())
         }
 
-        // Recently landed
-        menu.addItem(.separator())
+        // Recently landed (what's waiting is already listed above)
         let week = e.ledger.recent(since: Date().addingTimeInterval(-7 * 86400), hideCleared: true)
-        let recent = week.prefix(10)
-        menu.addItem(.sectionHeader(title: recent.isEmpty ? "Nothing New This Week" : "Recently Landed"))
-        for it in recent { menu.addItem(recentItem(it)) }
+        let landed = week.filter { $0.status != "proposed" || !fileExists($0.path) }
+        menu.addItem(.sectionHeader(title: landed.isEmpty ? "Nothing New This Week" : "Recently Landed"))
+        for it in landed.prefix(Self.recentShown) { menu.addItem(recentItem(it)) }
         let settled = week.filter { Ledger.settledStatuses.contains($0.status) }.count
+        var clear: ActionItem?
         if settled > 0 {
-            let clear = ActionItem("Clear Filed", symbol: "checklist.checked") { [weak self] in
+            clear = ActionItem("Clear Filed") { [weak self] in
                 e.ledger.clearSettledFromRecent()
                 self?.refreshBadge()
             }
-            _ = clear.detail("Hides what's been dealt with. History, search and Undo keep working.")
-            clear.badge = NSMenuItemBadge(count: settled)
-            menu.addItem(clear)
+            clear?.toolTip = "Hides what's been dealt with. History, search and Undo keep working."
+            clear?.badge = NSMenuItemBadge(count: settled)
+        }
+        let older = landed.dropFirst(Self.recentShown)
+        if !older.isEmpty {
+            menu.addItem(submenu("Show More", older.prefix(20).map(recentItem) + (clear.map { [.separator(), $0] } ?? [])))
+            clear = nil
         }
 
-        // Tools
+        // Everyday commands
         menu.addItem(.separator())
+        menu.addItem(ActionItem("Organize Desktop…") { OrganizerWindowController.show(engine: e) })
+        menu.addItem(ActionItem("Ask Landfall…", key: "k") { AskWindowController.show(engine: e) })
+        if let last = e.ledger.lastAppliedOverall() {
+            let name = e.ledger.item(last.itemId)?.name
+            let undo = ActionItem(name.map { "Undo “\(Self.short($0, 28))”" } ?? "Undo Last Action", key: "z") { [weak self] in
+                do { _ = try e.undo(last.itemId) } catch {
+                    Log.error("undo failed — \(error.localizedDescription)")
+                    notify("Landfall · Couldn't undo", error.localizedDescription)
+                }
+                self?.refreshBadge()
+            }
+            undo.toolTip = name
+            menu.addItem(undo)
+        }
+        menu.addItem(submenu("More", moreItems(clear: clear)))
+
+        // App
+        menu.addItem(.separator())
+        menu.addItem(modeItem())
+        if Updater.shared.isRunning, let v = Updater.shared.availableVersion {
+            let up = ActionItem("Update to \(v)…") { Updater.shared.checkForUpdates() }
+            up.badge = NSMenuItemBadge(string: "New")
+            menu.addItem(up)
+        }
+        menu.addItem(ActionItem("Settings…", key: ",") { Agent.shared?.openSettings() })
+        menu.addItem(ActionItem("Quit Landfall", key: "q") { NSApp.terminate(nil) })
+    }
+
+    /// Occasional tools. `clear` is here only when there's no Show More list to hold it.
+    private func moreItems(clear: ActionItem?) -> [NSMenuItem] {
+        let e = engine
+        var items: [NSMenuItem] = [ActionItem("Scan Now", key: "r") { e.scanNow() }]
         let held = e.ledger.items(statuses: ["held"]).filter { fileExists($0.path) && $0.decision?.rule == "fallback" }
         if !held.isEmpty && Keychain.apiKey() != nil {
-            let ask = ActionItem("Smart File Unplaced Items", symbol: "sparkles") {
+            let ask = ActionItem("Smart File Unplaced Items") {
                 for it in held { Task { @MainActor in _ = try? await e.askAI(it.id) } }
             }
             ask.badge = NSMenuItemBadge(count: held.count)
-            menu.addItem(ask)
+            items.append(ask)
         }
-        let secrets = e.ledger.items(statuses: ["proposed", "held", "filed", "kept"])
-            .filter { $0.decision?.rule == "credential" && fileExists($0.path) }
-        if !secrets.isEmpty && Capabilities.onePasswordCLI {
-            let vault = ActionItem("Import Credentials to 1Password…", symbol: "key") { importSecrets(secrets, engine: e) }
-            vault.badge = NSMenuItemBadge(count: secrets.count)
-            menu.addItem(vault)
-        }
-        menu.addItem(ActionItem("Scan Now", symbol: "arrow.clockwise", key: "r") { e.scanNow() })
         let keptCount = e.ledger.items(statuses: ["kept"]).count
         if keptCount > 0 {
-            let rk = ActionItem("Review Kept Items", symbol: "tray.and.arrow.down") { [weak self] in
+            let rk = ActionItem("Review Kept Items") { [weak self] in
                 e.reconcile()
                 let found = e.reviewKept().filter { $0.status == "proposed" }.count
                 notify("Landfall · Kept items", found == 0 ? "Nothing you kept has a better home yet."
                        : "\(found) kept item\(found == 1 ? " has" : "s have") a suggested home — they're waiting in the menu.")
                 self?.refreshBadge()
             }
-            _ = rk.detail("\(keptCount)")
-            menu.addItem(rk)
+            rk.badge = NSMenuItemBadge(count: keptCount)
+            items.append(rk)
         }
-        menu.addItem(ActionItem("Ask Landfall…", symbol: "text.bubble", key: "k") { AskWindowController.show(engine: e) })
-        menu.addItem(ActionItem("Organize Desktop…", symbol: "square.grid.3x1.folder.badge.plus") { OrganizerWindowController.show(engine: e) })
-        let space = ActionItem("Space Report", symbol: "internaldrive") { Agent.shared?.weeklySpaceReport(force: true) }
+        let secrets = e.ledger.items(statuses: ["proposed", "held", "filed", "kept"])
+            .filter { $0.decision?.rule == "credential" && fileExists($0.path) }
+        if !secrets.isEmpty && Capabilities.onePasswordCLI {
+            let vault = ActionItem("Import Credentials to 1Password…") { importSecrets(secrets, engine: e) }
+            vault.badge = NSMenuItemBadge(count: secrets.count)
+            items.append(vault)
+        }
+        let space = ActionItem("Space Report") { Agent.shared?.weeklySpaceReport(force: true) }
         if case .measuring(let started) = Agent.shared?.space.phase {
             _ = space.detail("Measuring… (\(max(1, Int(Date().timeIntervalSince(started) / 60))) min)")
         }
-        menu.addItem(space)
-        let undo = ActionItem("Undo Last Action", symbol: "arrow.uturn.backward", key: "z") { [weak self] in
-            if let id = e.ledger.lastAppliedOverall()?.itemId {
-                do { _ = try e.undo(id) } catch {
-                    Log.error("undo failed — \(error.localizedDescription)")
-                    notify("Landfall · Couldn't undo", error.localizedDescription)
-                }
-            }
-            self?.refreshBadge()
-        }
-        if let last = e.ledger.lastAppliedOverall(), let it = e.ledger.item(last.itemId) { _ = undo.detail(it.name) }
-        menu.addItem(undo)
+        items.append(space)
+        if let clear { items.append(clear) }
+        return items + [.separator(), ActionItem("Open Log") { NSWorkspace.shared.open(Paths.logURL) }]
+    }
 
-        // App
-        menu.addItem(.separator())
-        let modes = ActionItem("Mode", symbol: "dial.medium")
-        let modeMenu = NSMenu()
-        for (m, title, symbol) in [(Mode.shadow, "Watch Only", "eye"), (.review, "Suggest — I Approve", "checklist"),
-                                   (.auto, "File Automatically", "bolt")] {
-            let mi = ActionItem(title, symbol: symbol) {
+    /// Says what Landfall is doing; its submenu changes it.
+    private func modeItem() -> NSMenuItem {
+        let current = engine.config.mode
+        let title: String
+        switch current {
+        case .shadow: title = "Watching Only"
+        case .review: title = "Suggesting — You Approve"
+        case .auto: title = "Filing Automatically"
+        }
+        let choices: [(Mode, String)] = [(.shadow, "Watch Only"), (.review, "Suggest — I Approve"), (.auto, "File Automatically")]
+        return submenu(title, choices.map { m, name in
+            let mi = ActionItem(name) { [weak self] in
                 try? Config.set("mode", m.rawValue)
-                if let c = try? Config.load() { e.reload(c) }
+                if let c = try? Config.load() { self?.engine.reload(c) }
             }
-            mi.state = e.config.mode == m ? .on : .off
-            modeMenu.addItem(mi)
+            mi.state = current == m ? .on : .off
+            return mi
+        })
+    }
+
+    private func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
+        let mi = ActionItem(title)
+        let sub = NSMenu()
+        items.forEach(sub.addItem)
+        mi.submenu = sub
+        return mi
+    }
+
+    private func applyAll(_ review: [Item]) {
+        let failures = review.compactMap { it -> String? in
+            do { _ = try engine.apply(it.id); return nil } catch { return "\(it.name): \(error.localizedDescription)" }
         }
-        modes.submenu = modeMenu
-        menu.addItem(modes)
-        menu.addItem(ActionItem("About Landfall", symbol: "info.circle") { Agent.shared?.showAbout() })
-        menu.addItem(ActionItem("Settings…", symbol: "gearshape", key: ",") { Agent.shared?.openSettings() })
-        if Updater.shared.isRunning {
-            if let v = Updater.shared.availableVersion {
-                let up = ActionItem("Update to \(v)…", symbol: "arrow.down.circle.fill") { Updater.shared.checkForUpdates() }
-                up.badge = NSMenuItemBadge(string: "New")
-                menu.addItem(up)
-            } else {
-                menu.addItem(ActionItem("Check for Updates…", symbol: "arrow.down.circle") { Updater.shared.checkForUpdates() })
-            }
+        if !failures.isEmpty {
+            failures.forEach { Log.error("apply failed — \($0)") }
+            notify("Landfall · Couldn't file \(failures.count) item\(failures.count == 1 ? "" : "s")", failures.joined(separator: "\n"))
         }
-        menu.addItem(ActionItem("Open Log", symbol: "doc.text.magnifyingglass") { NSWorkspace.shared.open(Paths.logURL) })
-        menu.addItem(.separator())
-        menu.addItem(ActionItem("Quit Landfall", key: "q") { NSApp.terminate(nil) })
+        refreshBadge()
     }
 
     // MARK: - Rows
@@ -325,31 +348,43 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         return (dir.hasPrefix(home) ? String(dir.dropFirst(home.count)) : dir).split(separator: "/").joined(separator: " › ")
     }
 
+    /// `place` without the leading Documents: most things are filed there.
+    static func shortPlace(_ path: String) -> String {
+        let p = place(path)
+        return p.hasPrefix("Documents › ") ? String(p.dropFirst("Documents › ".count)) : p
+    }
+
+    /// Cut in the middle, so one long name doesn't widen the whole menu.
+    static func short(_ name: String, _ limit: Int = 42) -> String {
+        guard name.count > limit else { return name }
+        let tail = limit / 3
+        return name.prefix(limit - tail - 1) + "…" + name.suffix(tail)
+    }
+
     func recentItem(_ it: Item) -> NSMenuItem {
         let status: String
         switch it.status {
-        case "filed": status = "Filed → \(Self.place(it.path))"
-        case "proposed": status = "Waiting for you"
-        case "trashed": status = "Moved to Trash"
-        case "held": status = "Staying put"
-        case "kept": status = "Kept in place"
-        case "elsewhere": status = "You moved it → \(Self.place(it.path))"
+        case "filed": status = Self.shortPlace(it.path)
+        case "trashed": status = "Trash"
+        case "held": status = "Left in \(Self.shortPlace(it.path))"
+        case "kept": status = "Kept in \(Self.shortPlace(it.path))"
+        case "elsewhere": status = "You moved it to \(Self.shortPlace(it.path))"
         default: status = it.status.capitalized
         }
-        let sensitive = it.decision?.flags.contains("sensitive") == true ? "  ·  Private" : ""
-        let mi = ActionItem(it.name).detail("\(status) · \(ago(it.firstSeen))\(sensitive)")
+        let sensitive = it.decision?.flags.contains("sensitive") == true ? " · Private" : ""
+        let mi = ActionItem(Self.short(it.name)).detail("\(Self.short(status)) · \(ago(it.firstSeen))\(sensitive)")
         mi.image = fileExists(it.path) ? Self.fileIcon(it.path)
             : NSImage(systemSymbolName: it.status == "trashed" ? "trash" : "questionmark.folder", accessibilityDescription: nil)
-        mi.toolTip = it.decision?.reason
+        mi.toolTip = [it.name, it.decision?.reason].compactMap { $0 }.joined(separator: "\n")
         let sub = NSMenu()
         let url = URL(fileURLWithPath: it.path)
         if fileExists(it.path) {
-            sub.addItem(ActionItem("Open", symbol: "arrow.up.forward.app") { NSWorkspace.shared.open(url) })
-            sub.addItem(ActionItem("Show in Finder", symbol: "folder") { NSWorkspace.shared.activateFileViewerSelecting([url]) })
+            sub.addItem(ActionItem("Open") { NSWorkspace.shared.open(url) })
+            sub.addItem(ActionItem("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) })
             if ["held", "kept", "filed", "elsewhere", "proposed"].contains(it.status) { sub.addItem(fileToMenu(it)) }
         }
         if engine.ledger.lastApplied(it.id) != nil {
-            sub.addItem(ActionItem("Undo", symbol: "arrow.uturn.backward") { [weak self] in _ = try? self?.engine.undo(it.id) })
+            sub.addItem(ActionItem("Undo") { [weak self] in _ = try? self?.engine.undo(it.id) })
         }
         if sub.items.isEmpty { sub.addItem(ActionItem(Paths.pretty(it.path))) }
         mi.submenu = sub
@@ -358,19 +393,17 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     /// "File To ▸" your most-used folders lately, or one you choose.
     func fileToMenu(_ it: Item) -> NSMenuItem {
-        let mi = ActionItem("File To", symbol: "folder.badge.plus")
+        let mi = ActionItem("File To")
         let sub = NSMenu()
         let here = (it.path as NSString).deletingLastPathComponent
         let recent = engine.ledger.recentFolders(since: Date().addingTimeInterval(-60 * 86400), limit: 8)
             .filter { $0 != here && fileExists($0) && engine.config.neverTouchFolder(containing: $0) == nil }
             .prefix(6)
         for dir in recent {
-            let item = ActionItem(Self.place(dir + "/x")) { [weak self] in self?.fileManually(it, into: dir) }
-            item.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
-            sub.addItem(item)
+            sub.addItem(ActionItem(Self.shortPlace(dir + "/x")) { [weak self] in self?.fileManually(it, into: dir) })
         }
         if !recent.isEmpty { sub.addItem(.separator()) }
-        sub.addItem(ActionItem("Choose Folder…", symbol: "folder.badge.questionmark") { [weak self] in
+        sub.addItem(ActionItem("Choose Folder…") { [weak self] in
             let panel = NSOpenPanel()
             panel.canChooseDirectories = true
             panel.canChooseFiles = false
@@ -400,20 +433,21 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     func reviewItem(_ it: Item) -> NSMenuItem {
         let d = it.decision
         let target = d?.action == .trash ? "Move to Trash"
-            : (d?.destination.map { "→ " + Self.place($0 + "/x") } ?? "?")
-        let mi = ActionItem(it.name).detail("\(target) · \(d?.reason ?? "")")
+            : (d?.destination.map { "→ " + Self.shortPlace($0 + "/x") } ?? "?")
+        let mi = ActionItem(Self.short(it.name)).detail(Self.short(target))
+        mi.toolTip = [it.name, d?.reason].compactMap { $0 }.joined(separator: "\n")
         mi.image = Self.fileIcon(it.path)
         let sub = NSMenu()
-        sub.addItem(ActionItem(d?.action == .trash ? "Move to Trash" : "Apply", symbol: d?.action == .trash ? "trash" : "checkmark") { [weak self] in
+        sub.addItem(ActionItem(d?.action == .trash ? "Move to Trash" : "Apply") { [weak self] in
             _ = try? self?.engine.apply(it.id)
             self?.refreshBadge()
         })
         sub.addItem(fileToMenu(it))
-        sub.addItem(ActionItem("Keep Where It Is", symbol: "pin") { [weak self] in
+        sub.addItem(ActionItem("Keep Where It Is") { [weak self] in
             try? self?.engine.keep(it.id)
             self?.refreshBadge()
         })
-        sub.addItem(ActionItem("Show in Finder", symbol: "folder") {
+        sub.addItem(ActionItem("Show in Finder") {
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: it.path)])
         })
         mi.submenu = sub

@@ -115,7 +115,7 @@ The first store version is 0.7.5, the same build as the GitHub release.
 >
 > To see it work: in Settings › General › Permissions, choose "Grant Access…" for Desktop and Documents (Downloads needs no grant). Then save or copy any file into Downloads. After a few seconds a card appears under the menu bar showing what the file is and where Landfall would file it. New installs start in Watch mode, so nothing moves unless you click File now or Apply.
 >
-> Every move can be undone from the menu (Undo Last Action) or the card. Organize Desktop and Space Report are in the menu. Space Report looks at ~/Documents/Dev and only lists folders, unless you ask it to move them to the Trash.
+> Every move can be undone from the menu (Undo) or the card. Organize Desktop is in the menu, and Space Report is under More. Space Report looks at ~/Documents/Dev and only lists folders, unless you ask it to move them to the Trash.
 >
 > Smart Filing (Settings › Smart Filing) and Ask Landfall (in the menu) are optional. Both use the reviewer's own Anthropic API key and ask for consent, naming Anthropic and what is sent, before anything is sent. Neither is needed to review the app.
 >

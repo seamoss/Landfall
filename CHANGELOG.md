@@ -12,6 +12,12 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 - **Landfall learns from files you put away yourself**, not only from filings you corrected. It waits until you've finished moving things, asks about a pattern once, and ignores `Dev` and `_Sensitive`.
 - **Keys inside zips** are caught by name, the same way as in folders. Nothing is unpacked to check.
 
+### Changed
+- **A shorter menu.** It shows the five latest files, with the rest under Show More; occasional tools (Scan Now, Smart File, Review Kept Items, Space Report, 1Password import, Open Log) are under More; and one line both says the mode and changes it. Undo names the file. About and Check for Updates are in Settings, and an available update still shows in the menu.
+
+### Fixed
+- Organize Desktop no longer cuts off the reason under a file's name, such as what to do with a folder of keys.
+
 ## [0.7.9] - 2026-12-31
 
 ### Added

@@ -277,6 +277,37 @@ case "glyph":
     do { try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out)) } catch { die("\(error)") }
     print("wrote \(out): rest, 8 bob frames, \(MenuBarController.dropFrames.count) drop frames, reduce-motion")
 
+case "menu":
+    // Preview the menu: as text, or drawn on screen for a moment and captured.
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    if let dark = appearanceFlag() { app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
+    let bar = MenuBarController(engine: makeEngine())
+    bar.statusItem.isVisible = false
+    let menu = NSMenu()
+    bar.menuNeedsUpdate(menu)
+    print(MenuBarController.outline(menu))
+    if let out = option("--snapshot") {
+        try? FileManager.default.removeItem(atPath: out)
+        var tries = 0
+        let shoot = Timer(timeInterval: 0.7, repeats: true) { _ in  // the first try can land while the menu fades in
+            tries += 1
+            let mine = (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [])
+                .filter { $0[kCGWindowOwnerPID as String] as? Int32 == ProcessInfo.processInfo.processIdentifier
+                    && $0[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.popUpMenuWindow)) }
+            if let id = mine.first?[kCGWindowNumber as String] as? Int {
+                run("/usr/sbin/screencapture", ["-x", "-o", "-l", "\(id)", out])
+            }
+            if fileExists(out) { print("wrote \(out)"); exit(0) }
+            if tries == 8 { die("couldn't write \(out)") }
+        }
+        RunLoop.main.add(shoot, forMode: .common)
+        let top = NSScreen.main?.visibleFrame ?? .zero
+        menu.popUp(positioning: nil, at: NSPoint(x: top.minX + 40, y: top.maxY - 10), in: nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(3))
+        die("the menu closed before it was captured")
+    }
+
 case "organize":
     // Everything in the Desktop's dated folders: into the library for good, to the Trash, or left.
     let e = makeEngine()
@@ -641,13 +672,24 @@ func captureWindow(_ window: NSWindow?, to out: String, until done: @escaping ()
     let id = "\(window?.windowNumber ?? 0)"
     let early = (out as NSString).deletingPathExtension + "-early.png"
     RunLoop.main.run(until: Date().addingTimeInterval(2))
-    run("/usr/sbin/screencapture", ["-x", "-o", "-l", id, early])
+    let gotEarly = captureImage(window, id: id, to: early)
     let deadline = Date().addingTimeInterval(600)
     while !done() && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.5)) }
     RunLoop.main.run(until: Date().addingTimeInterval(1))
+    let got = captureImage(window, id: id, to: out)
+    for (path, ok) in [(early, gotEarly), (out, got)] { print(ok ? "wrote \(path)" : "couldn't write \(path)") }
+    exit(got ? 0 : 1)
+}
+
+/// The window as it looks on screen or, without Screen Recording permission, as it draws itself.
+func captureImage(_ window: NSWindow?, id: String, to out: String) -> Bool {
+    try? FileManager.default.removeItem(atPath: out)
     run("/usr/sbin/screencapture", ["-x", "-o", "-l", id, out])
-    print("wrote \(early)\nwrote \(out)")
-    exit(0)
+    if fileExists(out) { return true }
+    guard let view = window?.contentView?.superview ?? window?.contentView,
+          let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
+    view.cacheDisplay(in: view.bounds, to: rep)
+    return (try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out))) != nil
 }
 
 /// --dark or --light for previews; neither follows the Mac's setting.
