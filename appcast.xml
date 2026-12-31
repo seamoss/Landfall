@@ -6,6 +6,29 @@
     <description>Landfall updates</description>
     <language>en</language>
     <item>
+      <title>Landfall 0.7.9</title>
+      <pubDate>Thu, 31 Dec 2026 17:47:32 -0000</pubDate>
+      <sparkle:version>202612310946</sparkle:version>
+      <sparkle:shortVersionString>0.7.9</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/seamoss/Landfall/releases/tag/v0.7.9</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><b>Keys inside folders are caught.</b> Landfall used to check loose files only, so a folder of SSH keys looked like any other folder. A folder that&#x27;s only keys now goes to <code>_Sensitive</code> with an alert, like a loose key does; one with keys among other things stays where it is, and Landfall names the files to move out. Code projects are skipped, since <code>.env</code> files and test keys belong there. Folders you already kept get another look with <code>landfall rescan --kept</code>.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li><b>A download&#x27;s contents could be saved as its address.</b> Some sites hand over a file as a <code>data:</code> link, which holds the whole document, and Landfall recorded it as where the file came from. It no longer does, and any already saved are erased from its history the first time this version runs.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The Downloads, Desktop and Documents permission prompts explain what Landfall does with each folder, with an example.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/seamoss/Landfall/releases/download/v0.7.9/Landfall-0.7.9.dmg" type="application/octet-stream" sparkle:edSignature="l7f6GY7nxr5douRI0LdoVYzR3XKjV005Wm/iDtOJjF82ua49QKgLm9Ul/Rrkd3XKYly59hE/5Lv5Q9FZFHtvAw==" length="5421585"/>
+    </item>
+    <item>
       <title>Landfall 0.7.8</title>
       <pubDate>Thu, 03 Dec 2026 20:59:01 -0000</pubDate>
       <sparkle:version>202612031258</sparkle:version>

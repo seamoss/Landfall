@@ -5,6 +5,8 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-31
+
 ### Added
 - **Keys inside folders are caught.** Landfall used to check loose files only, so a folder of SSH keys looked like any other folder. A folder that's only keys now goes to `_Sensitive` with an alert, like a loose key does; one with keys among other things stays where it is, and Landfall names the files to move out. Code projects are skipped, since `.env` files and test keys belong there. Folders you already kept get another look with `landfall rescan --kept`.
 
