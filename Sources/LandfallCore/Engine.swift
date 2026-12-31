@@ -382,6 +382,10 @@ public final class Engine: ClassifierContext {
         }
         if !f.isDir && Classifier.imageExts.contains(f.ext) && f.ext != "svg" {
             f.ocrText = OCR.text(f.url)
+            if f.ocrText == nil, Classifier.isScreenshot(f), let look = OCR.look(f.url) {
+                f.pixelSize = look.size
+                f.isBlankImage = look.blank
+            }
         }
     }
 
@@ -439,7 +443,7 @@ public final class Engine: ClassifierContext {
     // MARK: - Smart Filing
 
     /// Rules that always win over Smart Filing: safety, housekeeping, and your own rules.
-    static let firmRules: Set<String> = ["credential", "credential-folder", "duplicate", "archive-twin", "junk", "installer", "screenshot",
+    static let firmRules: Set<String> = ["credential", "credential-folder", "duplicate", "archive-twin", "junk", "installer", "screenshot", "junk-screenshot",
                                          "dev-capture", "stale-capture", "code", "font", "expired", "contact", "resume", "official"]
 
     public var smartFilingReady: Bool { config.ai.enabled && Keychain.apiKey() != nil }

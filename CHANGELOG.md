@@ -5,6 +5,13 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Added
+- **Throwaway screenshots are suggested for the Trash.** One-time code and sign-in prompts, "check your email" pages, pages that didn't load, and blank screenshots, going by the text Landfall already reads on your Mac. It always asks, even in Auto mode, and only once the screenshot is more than an hour old. Everything else is filed as before.
+- **Organize Desktop points out copies.** A file or folder that's also in one of your projects in `Dev`, byte for byte, says where the copy is. Landfall only reads `Dev`, skips Never Touch folders and build output, and doesn't change what's chosen.
+
+### Fixed
+- Images with names like `benchmark.png` are no longer filed as logos. The words have to stand on their own.
+
 ## [0.8.0] - 2026-12-31
 
 ### Added

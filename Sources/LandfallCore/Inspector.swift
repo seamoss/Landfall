@@ -33,6 +33,9 @@ public struct ItemFacts {
     public var meetings: [Meeting] = []
     /// Text recognized in an image.
     public var ocrText: String?
+    /// Filled in for images with no text: how big, and whether it's all one color.
+    public var pixelSize: CGSize?
+    public var isBlankImage = false
 
     public init(url: URL) { self.url = url }
 

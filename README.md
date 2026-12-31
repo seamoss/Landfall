@@ -116,6 +116,10 @@ Claude sees a list of what's in Downloads, on the Desktop and loose in Documents
 
 The Desktop files into dated folders (`Desktop/2026-10-13/`) so things stay at hand while you use them. **Organize Desktop…** in the menu finishes the job: every item in those folders is listed by date with a suggestion: **file it into Documents for good** (the same rules, asked where it would go if the Desktop filed into the library), **Trash** (duplicates, opened installers, archives already unzipped), or **Leave**. Change any of them, or a whole day at once, then Apply. Things loose on the Desktop are listed too. Those, and folders from the last 7 days, start as Leave, since the Desktop is a working shelf. Dated folders left empty go to the Trash. Every move is an ordinary recorded event: **Undo All** reverses the batch, and `landfall why` explains any item ([ADR 0011](docs/adr/0011-desktop-organizer.md)).
 
+A line under each name says why, and points out anything that's also in one of your projects in `Dev`, byte for byte, with the path of that copy. Landfall only reads `Dev`; the choice stays yours.
+
+Screenshots that were only useful for a moment (one-time codes, "check your email" pages, pages that didn't load, blank ones) are suggested for the Trash, here and in the menu. They always start as Leave and wait for you, whatever the mode.
+
 From the command line: `landfall organize` previews, `--apply` does the suggested moves (`--all` includes the last week, `--loose` what's loose on the Desktop).
 
 ## The menu and Settings

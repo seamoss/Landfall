@@ -24,6 +24,25 @@ public protocol MeetingProvider: AnyObject {
 // MARK: - OCR
 
 public enum OCR {
+    /// Size of an image, and whether it's all but one flat color.
+    static func look(_ url: URL) -> (size: CGSize, blank: Bool)? {
+        let side = 64
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(src, 0, nil),
+              let c = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        c.interpolationQuality = .medium
+        c.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let data = c.data else { return nil }
+        let px = UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: side * side * 4)
+        let blank = (0..<4).allSatisfy { ch in
+            var lo = UInt8.max, hi = UInt8.min
+            for i in stride(from: ch, to: px.count, by: 4) { lo = min(lo, px[i]); hi = max(hi, px[i]) }
+            return hi - lo <= 6
+        }
+        return (CGSize(width: image.width, height: image.height), blank)
+    }
+
     /// Text in an image, best effort, nil if there is none.
     public static func text(_ url: URL, maxBytes: Int64 = 25 << 20) -> String? {
         guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, Int64(size) <= maxBytes,

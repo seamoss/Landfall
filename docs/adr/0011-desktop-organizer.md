@@ -19,3 +19,7 @@ The Desktop files in place (0005): arrivals go into dated folders on the Desktop
 
 ## Amendment (2026-12-31): loose items are listed too
 The Organizer only saw dated folders, so anything kept on the Desktop itself never came up again: on one Desktop, about half of everything there. It now lists those as well, under "Loose on Desktop". They were often left out on purpose, so their suggestion is shown but the choice always starts as Leave (`organize --apply` skips them unless `--loose`), and items tagged *Keep* aren't listed. A loose folder counts as one item.
+
+## Amendment (2026-12-31): throwaway screenshots and copies in projects
+- **Throwaway screenshots** (one-time codes, "check your email" pages, pages that didn't load, blank ones) are suggested for the Trash with `askFirst` (0003), so no mode, countdown or `organize --apply` carries it out. The rule is narrow on purpose. Tried on about 80 real screenshots, text could not tell junk from pictures someone wanted: many with no text at all had been kept. Text that mentions recovery keys, backup codes or secrets is never called junk.
+- **Copies in `Dev`** are pointed out, not acted on, because the same file can belong in both places. Nothing is indexed or stored: one walk collects files the same size as something on the Desktop, and only those are hashed (about 3 seconds for 300,000 files). A folder counts only if everything in it matches; a git repository never does, since its history may exist only there. Build output doesn't count as a copy.

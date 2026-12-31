@@ -317,7 +317,9 @@ case "organize":
     }
     let all = flag("--all")
     let loose = flag("--loose")
-    let entries = e.organizerEntries(loose: true).map { en in
+    let listed = e.organizerEntries(loose: true)
+    let copies = e.devCopies(of: listed)()
+    let entries = listed.map { en in
         if en.loose { return en }
         // The last week's folders are the working shelf: left alone unless --all.
         return all || !OrganizerModel.isRecent(en.cabinet) ? en
@@ -332,7 +334,8 @@ case "organize":
     for en in entries {
         if en.cabinet != lastCabinet { print(bold("\n\(en.cabinet)")); lastCabinet = en.cabinet }
         let what: String
-        let skip = en.loose && !loose
+        // Guesses are only ever carried out one by one, in the window.
+        let skip = en.asks || (en.loose && !loose)
         switch en.suggestion {
         case .file(let dest) where skip: what = dim("leave (could go to \(Paths.pretty(dest)))"); counts.leave += 1
         case .trash where skip: what = dim("leave (could go to the Trash)"); counts.leave += 1
@@ -340,7 +343,7 @@ case "organize":
         case .trash: what = "→ Trash"; counts.trash += 1
         case .leave: what = dim("leave"); counts.leave += 1
         }
-        print("  \(en.name)  \(what)  \(dim("[\(en.rule)] \(en.reason)"))")
+        print("  \(en.name)  \(what)  \(dim("[\(en.rule)] \(en.reason)\(copies[en.path].map { " · same as \(Paths.pretty($0))" } ?? "")"))")
         if apply && !skip && en.suggestion != .leave {
             do { try e.organize(en, en.suggestion) } catch { counts.failed += 1; print("    ✗ \(error)") }
         }

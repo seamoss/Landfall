@@ -26,9 +26,13 @@ public struct OrganizerEntry: Identifiable, Equatable {
     /// On the Desktop itself rather than in a dated folder: you may have left it out on purpose, so its
     /// suggestion is shown but never chosen for you.
     public let loose: Bool
+    /// A guess you should look at (a throwaway screenshot): shown, never chosen for you.
+    public let asks: Bool
+    /// An identical copy in your code projects, if one was looked for and found.
+    public var copy: String?
 
     public init(path: String, name: String, cabinet: String, itemId: Int64?, kindLabel: String, size: Int64,
-                suggestion: OrganizerChoice, reason: String, rule: String, confidence: Double, loose: Bool = false) {
+                suggestion: OrganizerChoice, reason: String, rule: String, confidence: Double, loose: Bool = false, asks: Bool = false) {
         self.path = path
         self.name = name
         self.cabinet = cabinet
@@ -40,6 +44,7 @@ public struct OrganizerEntry: Identifiable, Equatable {
         self.rule = rule
         self.confidence = confidence
         self.loose = loose
+        self.asks = asks
     }
 }
 
@@ -135,7 +140,17 @@ extension Engine {
             if d.rule == "fallback" { reason = "no confident home in \(Paths.pretty(config.libraryURL.path)) yet" }
         }
         return OrganizerEntry(path: path, name: f.name, cabinet: cabinet, itemId: tracked?.id, kindLabel: kind,
-                              size: f.size, suggestion: choice, reason: reason, rule: d.rule, confidence: d.confidence, loose: loc.depth == 1)
+                              size: f.size, suggestion: choice, reason: reason, rule: d.rule, confidence: d.confidence, loose: loc.depth == 1,
+                              asks: d.flags.contains(Decision.askFirst))
+    }
+
+    /// Which entries also exist, byte for byte, in your code projects. Reads only, and touches neither the ledger nor
+    /// Never Touch folders, so the returned work can run off the main thread.
+    public func devCopies(of entries: [OrganizerEntry]) -> () -> [String: String] {
+        let dev = URL(fileURLWithPath: classifier.dir(config.folders.dev))
+        let items = entries.filter { !$0.rule.hasPrefix("credential") }.map { URL(fileURLWithPath: $0.path) }
+        let off = config.neverTouch
+        return { DevCopies.find(items, in: dev, neverTouch: off) }
     }
 
     /// Carry out one choice. `.leave` does nothing and returns nil.

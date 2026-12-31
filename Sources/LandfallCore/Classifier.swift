@@ -129,6 +129,7 @@ public struct Classifier {
             { codeProject(f) },
             { meeting(f, transcript) },
             { staleCapture(f) },
+            { junkScreenshot(f) },
             { screenshot(f) },
             { fonts(f) },
             { resume(f) },
@@ -333,13 +334,48 @@ public struct Classifier {
         return "localhost:\(c[1])/\(c[2])"
     }
 
+    static func isScreenshot(_ f: ItemFacts) -> Bool {
+        f.isScreenshot || f.name.matches("^(Screen ?[Ss]hot|CleanShot|Screen Recording)[ _]")
+    }
+
+    /// Screenshots that were only useful for a moment. A suggestion, never more: `askFirst` keeps it from being
+    /// carried out on its own in any mode. Most screenshots with little or no text are pictures someone wanted,
+    /// so anything not clearly one of these is filed as usual.
+    func junkScreenshot(_ f: ItemFacts) -> Decision? {
+        guard !f.isDir, Self.imageExts.contains(f.ext), Self.isScreenshot(f),
+              now.timeIntervalSince(when(f)) > 3600, let why = Self.passingScreenshot(f) else { return nil }
+        var d = trash(0.6, "junk-screenshot", why)
+        d.flags.append(Decision.askFirst)
+        return d
+    }
+
+    static func passingScreenshot(_ f: ItemFacts) -> String? {
+        guard let raw = f.ocrText else {
+            if let s = f.pixelSize, min(s.width, s.height) <= 24 { return "a sliver of the screen, probably a slip" }
+            return f.isBlankImage ? "a blank screenshot" : nil
+        }
+        let t = raw.split(whereSeparator: \.isWhitespace).joined(separator: " ").replacingOccurrences(of: "’", with: "'")
+        // Only when it's all the screenshot shows: a long page that mentions a code is about something else.
+        guard t.count <= 400, secretInText(raw) == nil,
+              !t.matches("(?i)\\b(recovery|backup|reset|activation|licen[cs]e|serial|gift|promo|discount) (key|codes?|phrase)\\b") else { return nil }
+        if t.matches("(?i)\\b(verification|one[- ]time|authenticat(or|ion)|log-?in|sign[- ]?in|2fa) (pass)?code\\b|\\b(\\d|four|six|eight)-digit (\\w+ )?code\\b|\\bone[- ]time pass(word|code)\\b") {
+            return "a one-time code or sign-in step, no use once it's done"
+        }
+        if t.matches("(?i)\\bpassword reset link\\b|\\b(sent|emailed) you an? (\\w+ )?(link|email)\\b|\\bcheck your (email|inbox)\\b") {
+            return "a “check your email” page"
+        }
+        if t.matches("(?i)\\bthis site can't be reached\\b|\\bERR_[A-Z_]{4,}\\b|\\byou('re| are) (not connected to the internet|offline)\\b|\\bno internet connection\\b|\\bsafari can't (open the page|find the server)\\b") {
+            return "a page that didn't load"
+        }
+        return nil
+    }
+
     func screenshot(_ f: ItemFacts) -> Decision? {
         guard !f.isDir else { return nil }
         if Self.imageExts.contains(f.ext), let c = f.name.captures("^(127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0)_(\\d+)_") {
             return moveTo("\(config.folders.devCaptures)/port-\(c[2])", 0.9, "dev-capture", "browser capture of localhost:\(c[2])")
         }
-        let named = f.name.matches("^(Screen ?[Ss]hot|CleanShot|Screen Recording)[ _]")
-        guard f.isScreenshot || named else { return nil }
+        guard Self.isScreenshot(f) else { return nil }
         return moveTo("\(config.folders.screenshots)/\(ym(when(f)))", 0.95, "screenshot", "screenshot")
     }
 
@@ -463,10 +499,17 @@ public struct Classifier {
             return moveTo(config.folders.designBrand, 0.7, "image", "design file")
         }
         guard Self.imageExts.contains(f.ext) else { return nil }
-        if f.base.matches("(?i)(logo|wordmark|brand|icon|mark)") {
+        if Self.namesLogo(f.base, svg: f.ext == "svg") {
             return moveTo(config.folders.logos, 0.8, "image", "logo/brand asset")
         }
         return moveTo("\(config.folders.images)/\(ym(when(f)))", 0.65, "image", "image")
+    }
+
+    /// Whole words only ("AppIcon", "acme-logo", "acmelogo"), so "benchmark" and "silicon" aren't logos. "Mark" alone
+    /// is as likely a person, so it counts only for vector files.
+    static func namesLogo(_ base: String, svg: Bool = false) -> Bool {
+        let words = base.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1 $2", options: .regularExpression)
+        return words.matches("(?i)(?<![a-z])([a-z]*logos?|logotypes?|logomarks?|wordmarks?|brandmarks?|brand(ing)?|(app|fav)?icons?\(svg ? "|mark" : ""))(?![a-z])")
     }
 
     // MARK: - Per-folder filing

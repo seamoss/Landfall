@@ -15,6 +15,7 @@ final class OrganizerModel: ObservableObject {
     @Published var status = ""
     @Published var busy = false
     /// Reading or applying, with how far along: the window shows this instead of freezing.
+    @Published var checkingCopies = false
     @Published var progress: (done: Int, total: Int, verb: String, current: String)?
 
     init(engine: Engine) {
@@ -56,11 +57,28 @@ final class OrganizerModel: ObservableObject {
                      guard let self else { return }
                      self.entries = read
                      self.choices = Dictionary(uniqueKeysWithValues: read.map { ($0.path, self.defaultChoice($0)) })
+                     self.findCopies()
                  })
     }
 
+    /// Point out what's already in Dev. Takes a few seconds, so the list is usable meanwhile; it only adds a
+    /// note and never changes what's chosen.
+    private func findCopies() {
+        guard !entries.isEmpty, !checkingCopies else { return }
+        checkingCopies = true
+        let look = engine.devCopies(of: entries)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let found = look()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.checkingCopies = false
+                for i in self.entries.indices { self.entries[i].copy = found[self.entries[i].path] }
+            }
+        }
+    }
+
     func defaultChoice(_ e: OrganizerEntry) -> OrganizerChoice {
-        e.loose || Self.isRecent(e.cabinet) ? .leave : e.suggestion
+        e.loose || e.asks || Self.isRecent(e.cabinet) ? .leave : e.suggestion
     }
 
     static func isRecent(_ cabinet: String) -> Bool {
@@ -193,7 +211,7 @@ struct OrganizerView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Organize Desktop").font(.title2.weight(.semibold))
             Text("\(model.entries.count) items. File them into Documents for good or send them to the Trash. "
-                 + "Folders from the last \(OrganizerModel.recentDays) days, and anything loose on the Desktop, start as Leave. "
+                 + "Folders from the last \(OrganizerModel.recentDays) days, and anything loose on the Desktop or only a guess, start as Leave. "
                  + "Every move is recorded and can be undone.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -219,7 +237,7 @@ struct OrganizerView: View {
     }
 
     private func row(_ e: OrganizerEntry) -> some View {
-        let detail = ([e.kindLabel, formatBytes(e.size)]
+        let detail = ([e.kindLabel, formatBytes(e.size)] + (e.copy.map { ["same as \(Paths.pretty($0))"] } ?? [])
             + (e.reason.caseInsensitiveCompare(e.kindLabel) == .orderedSame ? [] : [e.reason])).joined(separator: " · ")
         return HStack(spacing: 10) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: e.path))
@@ -280,6 +298,7 @@ struct OrganizerView: View {
                     .monospacedDigit().lineLimit(1).truncationMode(.middle)
             } else {
                 Text("File \(c.file) · Trash \(c.trash) · Leave \(c.leave)").monospacedDigit()
+                if model.checkingCopies { Text("Checking your projects for copies…").foregroundStyle(.secondary) }
                 if !model.status.isEmpty { Text(model.status).foregroundStyle(.secondary).lineLimit(1) }
             }
             Spacer()
