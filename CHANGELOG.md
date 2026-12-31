@@ -5,6 +5,12 @@ All notable changes to Landfall. Versions follow [Semantic Versioning](https://s
 
 ## [Unreleased]
 
+### Added
+- **Keys inside folders are caught.** Landfall used to check loose files only, so a folder of SSH keys looked like any other folder. A folder that's only keys now goes to `_Sensitive` with an alert, like a loose key does; one with keys among other things stays where it is, and Landfall names the files to move out. Code projects are skipped, since `.env` files and test keys belong there. Folders you already kept get another look with `landfall rescan --kept`.
+
+### Fixed
+- **A download's contents could be saved as its address.** Some sites hand over a file as a `data:` link, which holds the whole document, and Landfall recorded it as where the file came from. It no longer does, and any already saved are erased from its history the first time this version runs.
+
 ### Changed
 - The Downloads, Desktop and Documents permission prompts explain what Landfall does with each folder, with an example.
 

@@ -170,6 +170,9 @@ public enum Trust {
         case .credential:
             t.level = .danger
             t.notes.append("contains secrets")
+        case .folder where !f.secretFiles.isEmpty:
+            t.level = .danger
+            t.notes.append("has keys or credentials inside")
         default:
             t.level = .trusted
         }

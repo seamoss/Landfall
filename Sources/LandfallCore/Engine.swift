@@ -434,7 +434,7 @@ public final class Engine: ClassifierContext {
     // MARK: - Smart Filing
 
     /// Rules that always win over Smart Filing: safety, housekeeping, and your own rules.
-    static let firmRules: Set<String> = ["credential", "duplicate", "archive-twin", "junk", "installer", "screenshot",
+    static let firmRules: Set<String> = ["credential", "credential-folder", "duplicate", "archive-twin", "junk", "installer", "screenshot",
                                          "dev-capture", "stale-capture", "code", "font", "expired", "contact", "resume"]
 
     public var smartFilingReady: Bool { config.ai.enabled && Keychain.apiKey() != nil }

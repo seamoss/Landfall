@@ -105,9 +105,21 @@ public final class Ledger {
         if !rows("PRAGMA table_info(items)").contains(where: { $0["name"] as? String == "cleared" }) {
             try exec("ALTER TABLE items ADD COLUMN cleared INTEGER NOT NULL DEFAULT 0")
         }
+        try scrubEmbeddedOrigins()
     }
 
     deinit { sqlite3_close(db) }
+
+    /// Before 0.7.9, a file downloaded from a `data:` link had its whole contents saved as where it came from.
+    /// Remove those, and overwrite the space they took so the text doesn't linger in the database file.
+    private func scrubEmbeddedOrigins() throws {
+        let embedded = "origin LIKE 'data:%' OR length(origin) > \(Inspector.maxOriginLength)"
+        guard !rows("SELECT id FROM items WHERE \(embedded) LIMIT 1").isEmpty else { return }
+        try exec("PRAGMA secure_delete=ON")
+        try exec("UPDATE items SET origin=NULL WHERE \(embedded)")
+        // Best effort: another process reading the ledger can delay this until SQLite's next checkpoint.
+        try? exec("PRAGMA wal_checkpoint(TRUNCATE)")
+    }
 
     // MARK: - Items
 

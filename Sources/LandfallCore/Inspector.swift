@@ -22,6 +22,8 @@ public struct ItemFacts {
     public var textHead: String?
     /// Zip entries, or relative file paths inside a folder.
     public var entries: [String]?
+    /// Files inside a folder that hold keys or credentials (relative paths).
+    public var secretFiles: [String] = []
     public var isGitRepo = false
     public var gitDirty = false
     /// `git` couldn't run (e.g. in the App Sandbox), so uncommitted changes are unknown.
@@ -81,8 +83,8 @@ public enum Inspector {
             guard let md else { return nil }
             return MDItemCopyAttribute(md, key as CFString)
         }
-        f.origins = (mdValue("kMDItemWhereFroms") as? [String])
-            ?? (plistXattr(path, "com.apple.metadata:kMDItemWhereFroms") as? [String]) ?? []
+        f.origins = usableOrigins((mdValue("kMDItemWhereFroms") as? [String])
+            ?? (plistXattr(path, "com.apple.metadata:kMDItemWhereFroms") as? [String]) ?? [])
         f.isScreenshot = (mdValue("kMDItemIsScreenCapture") as? Bool)
             ?? (plistXattr(path, "com.apple.metadata:kMDItemIsScreenCapture") as? Bool) ?? false
         f.lastUsed = lastUsedXattr(path) ?? (mdValue("kMDItemLastUsedDate") as? Date)
@@ -115,9 +117,19 @@ public enum Inspector {
                     f.gitDirty = r.status != 0 || !r.out.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 }
             }
-            f.entries = listFiles(url, limit: 5000)
+            let entries = listFiles(url, limit: 5000)
+            f.entries = entries
+            f.secretFiles = FolderSecrets.find(in: url, entries: entries)
         }
         return f
+    }
+
+    static let maxOriginLength = 2048
+
+    /// Where a file came from, without the ones that aren't places: a page can hand over a download as a
+    /// `data:` link, and then the "address" is the whole document. Mail senders and the like are kept.
+    static func usableOrigins(_ raw: [String]) -> [String] {
+        raw.filter { !$0.isEmpty && $0.utf8.count <= maxOriginLength && !$0.lowercased().hasPrefix("data:") }
     }
 
     /// When you last opened it. The xattr is the real record; Spotlight's value falls back to creation time.

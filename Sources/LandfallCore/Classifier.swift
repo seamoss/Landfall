@@ -120,6 +120,7 @@ public struct Classifier {
         let transcript = f.textHead.flatMap(Transcript.parse)
         let steps: [() -> Decision?] = [
             { credential(f) },
+            { credentialFolder(f) },
             { userRule(f, root, transcript) },
             { duplicate(f) },
             { archiveTwin(f) },
@@ -163,22 +164,43 @@ public struct Classifier {
         } else if f.name.matches("(?i)(backup[-_ ]?codes?|recovery[-_ ]?(codes?|key|phrase)|seed[-_ ]?phrase|2fa|passwords?)") {
             why = "looks like recovery codes or passwords"
         } else if let t = f.textHead {
-            let patterns: [(String, String)] = [
-                ("\"private_key\"\\s*:", "contains a private key"),
-                ("-----BEGIN [A-Z ]*PRIVATE KEY-----", "contains a private key"),
-                ("\"client_secret\"\\s*:", "contains an OAuth client secret"),
-                ("sk-ant-[A-Za-z0-9_-]{20,}", "contains an Anthropic API key"),
-                ("AKIA[0-9A-Z]{16}", "contains an AWS access key"),
-                ("xox[bpas]-[A-Za-z0-9-]{10,}", "contains a Slack token"),
-                ("gh[pousr]_[A-Za-z0-9]{30,}", "contains a GitHub token"),
-                ("(?m)^\\s*(export\\s+)?[A-Z0-9_]*(SECRET|API_KEY|TOKEN|PASSWORD)[A-Z0-9_]*\\s*=\\s*\\S{8,}", "contains secrets"),
-            ]
-            why = patterns.first { t.matches($0.0) }?.1
+            why = Self.secretInText(t)
         }
         guard let why else { return nil }
         return moveTo(config.folders.sensitive, 0.99, "credential",
                       "\(why) — store it in 1Password, then trash it",
                       flags: ["alert", "sensitive", "noAI"])
+    }
+
+    /// What kind of secret this text holds, if any. `assignments` also counts lines like `API_KEY=…`.
+    static func secretInText(_ t: String, assignments: Bool = true) -> String? {
+        var patterns: [(String, String)] = [
+            ("\"private_key\"\\s*:", "contains a private key"),
+            ("-----BEGIN [A-Z ]*PRIVATE KEY-----", "contains a private key"),
+            ("\"client_secret\"\\s*:", "contains an OAuth client secret"),
+            ("sk-ant-[A-Za-z0-9_-]{20,}", "contains an Anthropic API key"),
+            ("AKIA[0-9A-Z]{16}", "contains an AWS access key"),
+            ("xox[bpas]-[A-Za-z0-9-]{10,}", "contains a Slack token"),
+            ("gh[pousr]_[A-Za-z0-9]{30,}", "contains a GitHub token"),
+        ]
+        if assignments {
+            patterns.append(("(?m)^\\s*(export\\s+)?[A-Z0-9_]*(SECRET|API_KEY|TOKEN|PASSWORD)[A-Z0-9_]*\\s*=\\s*\\S{8,}", "contains secrets"))
+        }
+        return patterns.first { t.matches($0.0) }?.1
+    }
+
+    /// A folder with keys inside. One that's only keys goes to _Sensitive whole; one with other things
+    /// in it stays put and says which files to deal with, because the rest of it isn't ours to hide.
+    func credentialFolder(_ f: ItemFacts) -> Decision? {
+        guard f.isDir, !f.secretFiles.isEmpty else { return nil }
+        let names = f.secretFiles.map { ($0 as NSString).lastPathComponent }
+        let shown = names.prefix(3).joined(separator: ", ") + (names.count > 3 ? " and \(names.count - 3) more" : "")
+        let flags = ["alert", "sensitive", "noAI"]
+        if FolderSecrets.isKeysOnly(f.entries ?? [], secrets: f.secretFiles) {
+            return moveTo(config.folders.sensitive, 0.95, "credential-folder",
+                          "folder of keys (\(shown)) — store them in 1Password, then trash it", flags: flags)
+        }
+        return hold(0.5, "credential-folder", "has keys or credentials inside (\(shown)) — move those out first", flags: flags)
     }
 
     func userRule(_ f: ItemFacts, _ root: RootConfig, _ t: Transcript?) -> Decision? {
@@ -264,8 +286,7 @@ public struct Classifier {
 
     func codeProject(_ f: ItemFacts) -> Decision? {
         guard f.isDir, !f.isPackage else { return nil }
-        let markers = ["package.json", "pyproject.toml", "Cargo.toml", "go.mod", "Package.swift", "Gemfile"]
-        let hasMarker = (f.entries ?? []).contains { markers.contains($0) }
+        let hasMarker = (f.entries ?? []).contains { FolderSecrets.projectMarkers.contains($0) }
         guard f.isGitRepo || hasMarker else { return nil }
         if fileExists(dir(config.folders.dev) + "/" + f.name) {
             return hold(0.5, "code", "\(config.folders.dev)/\(f.name) already exists — merge by hand")
